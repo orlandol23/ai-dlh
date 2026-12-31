@@ -1,4 +1,4 @@
-import { pgTable, serial, varchar, text, integer, timestamp, json, index, uniqueIndex, uuid, check } from 'drizzle-orm/pg-core';
+import { pgTable, serial, varchar, text, integer, timestamp, json, date, index, primaryKey, uniqueIndex, uuid, check } from 'drizzle-orm/pg-core';
 import { relations, sql } from 'drizzle-orm';
 
 /**
@@ -167,6 +167,22 @@ export const authNonces = pgTable('auth_nonces', {
   return {
     nonceWalletUnique: uniqueIndex('auth_nonces_nonce_wallet_idx').on(table.nonce, table.walletAddress),
     usedAtIdx: index('auth_nonces_used_at_idx').on(table.usedAt),
+  };
+});
+
+/**
+ * What the whole deployment has spent today on things that cost money.
+ *
+ * In Postgres and not in memory because a restart must not hand out a second
+ * allowance. One row per UTC day and resource: see services/daily-budget.service.ts.
+ */
+export const dailyUsage = pgTable('daily_usage', {
+  day: date('day').notNull(),
+  resource: varchar('resource', { length: 20 }).notNull(), // 'ai_call' | 'onchain_tx'
+  used: integer('used').notNull(),
+}, (table) => {
+  return {
+    pk: primaryKey({ columns: [table.day, table.resource] }),
   };
 });
 

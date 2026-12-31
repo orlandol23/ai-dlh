@@ -164,6 +164,8 @@
     "unexpectedResponse": "Réponse inattendue lors de la génération",
     "unexpectedResponseDesc": "Le module a été créé, mais n'a pas pu être ouvert automatiquement.",
     "generationError": "Erreur lors de la génération du module",
+    "dailyLimit": "Limite quotidienne atteinte",
+    "dailyLimitDesc": "Vous pourrez générer de nouveaux modules après {{time}}. Vos modules existants restent disponibles.",
     "topicTooShort": "Sujet trop court",
     "topicTooShortDesc": "Le sujet doit comporter au moins 3 caractères."
   }

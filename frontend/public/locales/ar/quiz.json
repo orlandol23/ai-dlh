@@ -20,6 +20,7 @@
     "outcomeEyebrow": "النتيجة",
     "registrationEyebrow": "التسجيل",
     "queuedLine": "ناجح. التسجيل في قائمة الانتظار.",
+    "postponedNote": "تم بلوغ الحد اليومي للتسجيلات. نتيجتك محفوظة وستُسجّل بعد {{time}}.",
     "notRecordedLine": "ناجح. لم تُسجّل هذه المحاولة على البلوكتشين.",
     "retryScheduledLine": "ناجح. تمت جدولة إعادة محاولة التسجيل.",
     "passedTitle": "🎉 تهانينا! لقد نجحت!",

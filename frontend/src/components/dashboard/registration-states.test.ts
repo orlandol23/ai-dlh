@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveRegistrationState } from './registration-states';
+import { postponedUntil, resolveRegistrationState } from './registration-states';
 
 /**
  * Focused tests for the pure ledger state mapping (review fix: score < 70
@@ -50,5 +50,27 @@ describe('resolveRegistrationState — score priority over blockchainStatus', ()
 
   it('treats confirmed without a transaction hash as still registering', () => {
     expect(resolveRegistrationState(88, 'confirmed')).toBe('registering');
+  });
+});
+
+describe('postponedUntil', () => {
+  const now = new Date('2026-06-11T12:00:00Z').getTime();
+  const midnight = new Date('2026-06-12T00:00:00Z');
+
+  it('returns the reset time of a record held back by the daily limit', () => {
+    const record = { blockchainStatus: 'pending', blockchainNextAttemptAt: midnight };
+
+    expect(postponedUntil(record, now)).toEqual(midnight);
+    expect(postponedUntil(record, midnight.getTime())).toBeNull();
+  });
+
+  it('ignores fresh records and records waiting for an error retry', () => {
+    expect(postponedUntil(null, now)).toBeNull();
+    expect(
+      postponedUntil({ blockchainStatus: 'pending', blockchainNextAttemptAt: null }, now),
+    ).toBeNull();
+    expect(
+      postponedUntil({ blockchainStatus: 'failed', blockchainNextAttemptAt: midnight }, now),
+    ).toBeNull();
   });
 });

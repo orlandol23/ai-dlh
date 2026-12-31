@@ -11,6 +11,8 @@ import { logger } from '../utils/logger.js';
 import { captureException } from '../utils/sentry.js';
 import { getErrorMessage } from '../utils/errors.js';
 import { LockLostError } from './queue-errors.js';
+import { spendDailyAllowance } from './daily-budget.service.js';
+import { DailyLimitReachedError } from './daily-limit-error.js';
 
 /**
  * Exponential backoff schedule between send attempts.
@@ -224,9 +226,9 @@ export class BlockchainQueueService {
    * restarts the process, whose boot drain picks the record up), an empty
    * queue needs no gradual ramp: sleep straight to the safety-net ceiling.
    * The only time-based reason to wake earlier is a record already parked
-   * for the future — a `failed` row waiting out its retry backoff, or a
-   * `processing` row that becomes reclaimable when its lock goes stale —
-   * so sleep exactly until the earliest of those, never past the ceiling,
+   * for the future — a `failed` row waiting out its retry backoff, a
+   * `pending` row postponed by the daily limit, or a `processing` row that
+   * becomes reclaimable when its lock goes stale — so sleep exactly until the earliest of those, never past the ceiling,
    * and never below the base interval.
    */
   private async idleWaitMs(): Promise<number> {
@@ -245,10 +247,10 @@ export class BlockchainQueueService {
    */
   private async nextScheduledWorkAt(): Promise<Date | null> {
     const [nextRetry, oldestProcessing] = await Promise.all([
-      // `failed` rows always carry blockchain_next_attempt_at (set by
-      // handleSendFailure when scheduling the retry).
+      // Rows parked for later: `failed` ones wait out their backoff and
+      // `pending` ones the daily limit. Rows with no time set sort last.
       db.query.progressRecords.findFirst({
-        where: eq(progressRecords.blockchainStatus, 'failed'),
+        where: inArray(progressRecords.blockchainStatus, CLAIMABLE_STATUSES),
         orderBy: [asc(progressRecords.blockchainNextAttemptAt)],
         columns: { blockchainNextAttemptAt: true },
       }),
@@ -515,6 +517,13 @@ export class BlockchainQueueService {
       nonce
     );
 
+    // After signing, which costs nothing, so an RPC failure up there does not
+    // use up the allowance; before the journal, so a refusal leaves a row that
+    // names no transaction. Recovery and fee bumps never come through here:
+    // they reuse a nonce already paid for, and stopping one half-way would
+    // block every nonce after it.
+    await spendDailyAllowance('onchain_tx');
+
     // Written while the transaction still exists only in this process.
     const hashes = [prepared.hash];
     await this.journal(record, nonce, hashes);
@@ -603,6 +612,11 @@ export class BlockchainQueueService {
       return;
     }
 
+    if (error instanceof DailyLimitReachedError) {
+      await this.postpone(record, error);
+      return;
+    }
+
     const message = getErrorMessage(error);
 
     // Observability (C1): every failed send is reported with enough
@@ -653,6 +667,34 @@ export class BlockchainQueueService {
     if (updated.length === 0) {
       this.logLostLock(record.id, 'schedule a retry');
     }
+  }
+
+  /**
+   * Put a record back in the queue until the daily limit resets.
+   *
+   * Not a failed attempt: nothing was broadcast, so the attempt counted by the
+   * claim is given back. Otherwise a few busy days would park a good record as
+   * `failed_permanent`.
+   */
+  private async postpone(record: ClaimedRecord, limit: DailyLimitReachedError): Promise<void> {
+    const updated = await db
+      .update(progressRecords)
+      .set({
+        blockchainStatus: 'pending',
+        blockchainAttempts: record.blockchainAttempts - 1,
+        blockchainError: limit.message,
+        blockchainNextAttemptAt: limit.resetsAt,
+        blockchainLockedAt: null,
+        blockchainLockToken: null,
+      })
+      .where(this.heldBy(record))
+      .returning({ id: progressRecords.id });
+
+    if (updated.length === 0) {
+      this.logLostLock(record.id, 'be postponed');
+      return;
+    }
+    logger.info(`Queue record ${record.id} postponed to ${limit.resetsAt.toISOString()}`);
   }
 
   private async markFailedPermanent(record: ClaimedRecord, message: string): Promise<void> {

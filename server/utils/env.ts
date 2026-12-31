@@ -190,6 +190,20 @@ const envSchema = z.object({
     .transform((v) => parseInt(v, 10))
     .pipe(z.number().int().min(1)),
 
+  // Daily limits for the whole deployment, reset at 00:00 UTC and counted in
+  // Postgres (services/daily-budget.service.ts). The per-user limits above do
+  // not bound the total, because creating a wallet is free. 0 is a kill switch.
+  DAILY_LIMIT_AI_CALLS: z
+    .string()
+    .default('50')
+    .transform((v) => parseInt(v, 10))
+    .pipe(z.number().int().min(0)),
+  DAILY_LIMIT_ONCHAIN_TX: z
+    .string()
+    .default('20')
+    .transform((v) => parseInt(v, 10))
+    .pipe(z.number().int().min(0)),
+
   // Blockchain queue (async worker that writes completions on-chain).
   // How often the in-process worker polls for pending/retryable records.
   // Base poll interval — the *fast* cadence, used while the queue has work.

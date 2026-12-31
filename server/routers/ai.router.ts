@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { router, protectedProcedure, rateLimitByUser } from '../trpc.js';
 import { config } from '../utils/env.js';
 import { aiService } from '../services/ai.service.js';
+import { DailyLimitReachedError } from '../services/daily-limit-error.js';
 import { db } from '../db/index.js';
 import { modules } from '../db/schema.js';
 import { eq, desc } from 'drizzle-orm';
@@ -37,8 +38,8 @@ export const aiRouter = router({
   /**
    * Generate a new learning module with AI
    *
-   * Rate limited per user: each call spends Gemini API quota, so a single
-   * user can't burn the whole project's daily allowance.
+   * Limited twice, because each call spends paid provider quota: per user and
+   * hour here, and per day for the whole deployment in ProviderRouter.
    */
   generateModule: protectedProcedure
     .use(
@@ -97,6 +98,15 @@ export const aiRouter = router({
         // Controlled tRPC errors (e.g. TOO_MANY_REQUESTS from the per-user
         // rate limiter) carry messages the frontend displays — rethrow as-is.
         if (error instanceof TRPCError) throw error;
+
+        if (error instanceof DailyLimitReachedError) {
+          throw new TRPCError({
+            code: 'TOO_MANY_REQUESTS',
+            message: 'The daily limit of AI generations was reached. Try again tomorrow.',
+            // The error formatter reads the reset time off the cause.
+            cause: error,
+          });
+        }
 
         // Anything else may embed provider/SDK internals (Gemini/axios URLs,
         // quotas, DB details). Log the full detail server-side and return a

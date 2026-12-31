@@ -22,6 +22,7 @@ import { GuestGeneratorNotice } from '@/components/dashboard/GuestGeneratorNotic
 import { StatBand } from '@/components/dashboard/StatBand';
 import { toast } from '@/components/molecules/Toaster';
 import { useAuth } from '@/hooks/useAuth';
+import { useFormatDate } from '@/lib/intl';
 import { trpc } from '@/lib/trpc';
 import { buildSparklinePoints, calculateStreakDays, deriveAchievements } from '@/lib/achievements';
 
@@ -62,6 +63,7 @@ export const DashboardPage = () => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation(['dashboard', 'common', 'auth', 'vark', 'guest']);
   const { user, isGuest } = useAuth();
+  const formatDate = useFormatDate();
   const [topic, setTopic] = useState('');
   const [level, setLevel] = useState<'beginner' | 'intermediate' | 'advanced'>('beginner');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -145,6 +147,15 @@ export const DashboardPage = () => {
     },
     onError: (error) => {
       setIsGenerating(false);
+      const resetsAt = error.data?.dailyLimitResetsAt;
+      if (resetsAt) {
+        toast.warning(t('dashboard:toasts.dailyLimit'), {
+          description: t('dashboard:toasts.dailyLimitDesc', {
+            time: formatDate(resetsAt, { dateStyle: 'short', timeStyle: 'short' }),
+          }),
+        });
+        return;
+      }
       toast.error(t('dashboard:toasts.generationError'), { description: error.message });
     },
   });

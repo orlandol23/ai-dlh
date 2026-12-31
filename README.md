@@ -186,7 +186,7 @@ The answer key of a generated module never reaches the browser:
 ## Architecture
 
 ```
-React 18 + Vite            Node 20 + Express            Ethereum Sepolia
+React 18 + Vite            Node 24 + Express            Ethereum Sepolia
 +-------------------+      +---------------------+      +------------------+
 |  UI, Zustand      |      |  tRPC routers       |      |  LearningProgress|
 |  tRPC client      |<---->|  Zod validation     |      |  (Solidity 0.8.20)|
@@ -212,7 +212,7 @@ Postgres is the system of record for queue state, which is why a restart never l
 | Layer | Stack |
 |---|---|
 | Frontend | React 18, TypeScript 5.3, Vite 5, Tailwind, Zustand, TanStack Query v4, Radix UI, i18next, viem, Sentry |
-| Backend | Node 20, Express, tRPC v10, Drizzle ORM, PostgreSQL, Zod, Winston, JWT, Vitest |
+| Backend | Node 24, Express, tRPC v10, Drizzle ORM, PostgreSQL, Zod, Winston, JWT, Vitest |
 | Contracts | Solidity 0.8.20, Hardhat, OpenZeppelin v5, ethers v6, TypeChain |
 | Web3 client | viem 2 in the frontend (wallet login, since #29; no wagmi, see limitations); ethers v6 server-side (signature verification + custodial queue signer) |
 | AI | Google Gemini, Anthropic Claude, Alibaba Qwen |
@@ -222,7 +222,7 @@ Postgres is the system of record for queue state, which is why a restart never l
 
 ## Running it locally
 
-Requires Node 20+, PostgreSQL, a Sepolia RPC URL, a funded test wallet, and at least a Gemini API key. The backend validates its environment on boot and exits if anything required is missing, so there is no half-configured state.
+Requires Node 24+, PostgreSQL, a Sepolia RPC URL, a funded test wallet, and at least a Gemini API key. The backend validates its environment on boot and exits if anything required is missing, so there is no half-configured state.
 
 ```bash
 git clone https://github.com/orlandol23/ai-dlh.git

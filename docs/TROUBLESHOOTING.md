@@ -24,10 +24,10 @@ npm ERR! engine Unsupported engine
 
 **Solution:**
 ```bash
-# Install Node.js 20+
+# Install Node.js 24+
 # Through NVM (recommended):
-nvm install 20
-nvm use 20
+nvm install 24
+nvm use 24
 
 # Or download it from: https://nodejs.org
 ```
@@ -649,7 +649,7 @@ https://sepolia.etherscan.io
 ### Final checklist
 
 ```bash
-# ✅ Node.js 20+ installed
+# ✅ Node.js 24+ installed
 node -v
 
 # ✅ Dependencies installed

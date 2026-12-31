@@ -152,6 +152,50 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+  # The whole product as a user gets it: `docker compose up`, then a browser.
+  # Nothing here is mocked but the AI answer, so it needs no key and costs nothing.
+  end-to-end:
+    name: End-to-End
+    runs-on: ubuntu-latest
+    env:
+      DAILY_LIMIT_AI_CALLS: 3 # small enough for a test to reach
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install the test runner
+        run: |
+          npm ci -w e2e
+          npx playwright install --with-deps --only-shell chromium
+
+      - name: Type-check
+        run: npm run typecheck -w e2e
+
+      - name: Start the stack
+        run: docker compose up --build --wait --detach
+
+      - name: Run
+        run: npm run test:e2e
+
+      - name: Server log
+        if: failure()
+        run: docker compose logs --tail 200
+
+      - name: Keep the trace of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7
+
   # NOTE: there is intentionally no deploy job here. Deploys happen via the
   # platforms' git integrations, outside of GitHub Actions:
   #   - Frontend: Vercel builds and deploys pushes to main (vercel.json).

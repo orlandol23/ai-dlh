@@ -24,14 +24,13 @@ export function getErrorMessage(error: unknown, fallback = 'Unknown error'): str
 }
 
 /**
- * Reads a string `.code` property if present on the thrown value.
+ * Reads a string `.code` property off the thrown value, or off the error it
+ * wraps: Drizzle throws a DrizzleQueryError whose `cause` is the Postgres error.
  * Useful for Postgres errors (e.g. `'23505'` for unique-violation),
  * Node FS errors (`'ENOENT'`), and ethers errors (`'CALL_EXCEPTION'`).
  */
-export function getErrorCode(error: unknown): string | undefined {
-  if (error && typeof error === 'object' && 'code' in error) {
-    const code = (error as { code: unknown }).code;
-    if (typeof code === 'string') return code;
-  }
-  return undefined;
+export function getErrorCode(error: unknown, depth = 0): string | undefined {
+  if (depth > 5 || !error || typeof error !== 'object') return undefined;
+  const { code, cause } = error as { code?: unknown; cause?: unknown };
+  return typeof code === 'string' ? code : getErrorCode(cause, depth + 1);
 }

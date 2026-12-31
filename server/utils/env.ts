@@ -129,8 +129,12 @@ const envSchema = z.object({
   PRIVATE_KEY: z.string().regex(/^0x[a-fA-F0-9]{64}$/, 'PRIVATE_KEY must be a valid private key'),
   CONTRACT_ADDRESS: z.string().regex(/^0x[a-fA-F0-9]{40}$/, 'CONTRACT_ADDRESS must be a valid address'),
 
-  // AI — primary provider (always required)
-  GEMINI_API_KEY: z.string().min(1, 'GEMINI_API_KEY is required'),
+  // AI — 'auto' calls the real providers; 'recorded' answers every request with
+  // one recorded module, for local runs and tests (no key, no cost).
+  AI_PROVIDER: z.enum(['auto', 'recorded']).default('auto'),
+
+  // AI — primary provider (required unless AI_PROVIDER=recorded)
+  GEMINI_API_KEY: z.string().default(''),
 
   // AI — optional providers (enable tier=premium / region=cn when set)
   ANTHROPIC_API_KEY: z.string().optional(),
@@ -296,6 +300,14 @@ const envSchema = z.object({
       code: z.ZodIssueCode.custom,
       path: ['JWT_SECRET'],
       message: 'JWT_SECRET is a known placeholder. Rotate it before running in production.',
+    });
+  }
+
+  if (env.AI_PROVIDER === 'auto' && !env.GEMINI_API_KEY) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['GEMINI_API_KEY'],
+      message: 'GEMINI_API_KEY is required (or set AI_PROVIDER=recorded)',
     });
   }
 

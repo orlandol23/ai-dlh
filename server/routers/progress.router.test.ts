@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TRPCError } from '@trpc/server';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, DrizzleQueryError, eq, ne } from 'drizzle-orm';
 
 const mocks = vi.hoisted(() => ({
   modulesFindFirst: vi.fn(),
@@ -451,8 +451,10 @@ describe('progress.submitQuiz on-chain payout farming guard (security P2)', () =
     mocks.progressFindFirst.mockResolvedValue(undefined);
     // …but the 'pending' insert hits the partial unique index (concurrent
     // passing submission won). The fallback insert records it as 'none'.
+    // Drizzle wraps the driver's error, so the Postgres code is on the cause.
+    const uniqueViolation = Object.assign(new Error('duplicate key'), { code: '23505' });
     mocks.insertReturning
-      .mockRejectedValueOnce({ code: '23505' })
+      .mockRejectedValueOnce(new DrizzleQueryError('insert …', [], uniqueViolation))
       .mockResolvedValueOnce([{ id: 9, blockchainStatus: 'none' }]);
     const caller = callerForUser(1);
 

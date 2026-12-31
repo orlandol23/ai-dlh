@@ -68,3 +68,7 @@ server/.env
 # Frontend
 frontend/dist/
 frontend/.env.local
+
+# End-to-end tests
+e2e/test-results/
+e2e/playwright-report/

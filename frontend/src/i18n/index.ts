@@ -22,7 +22,9 @@ i18n
     supportedLngs: SUPPORTED_LOCALES,
     interpolation: { escapeValue: false },
     detection: {
-      order: ['localStorage', 'navigator', 'htmlTag'],
+      // Not 'htmlTag': index.html says pt-BR, and i18next prefers that exact
+      // match over "en" for a browser that only reports "en-US" (Safari does).
+      order: ['localStorage', 'navigator'],
       caches: ['localStorage'],
       lookupLocalStorage: 'ai_dlh_locale',
     },

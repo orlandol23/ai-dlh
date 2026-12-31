@@ -1,7 +1,7 @@
 import type { ModuleContent } from '../ai.service.js';
 import type { LearningStyle } from '../vark.js';
 
-export type ProviderName = 'gemini' | 'claude' | 'qwen';
+export type ProviderName = 'gemini' | 'claude' | 'qwen' | 'recorded';
 export type Tier = 'default' | 'premium';
 export type Region = 'global' | 'cn' | 'eu-strict';
 

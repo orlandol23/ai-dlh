@@ -25,6 +25,8 @@ Complete guide to set up the AI-Powered Decentralized Learning Hub.
 
 ## ⚡ Quick Start (5 minutes)
 
+To run everything locally with no account or key, use `docker compose up --build` ([README](../README.md#running-it-locally)). The steps below are for development against Sepolia.
+
 ```bash
 # 1. Clone the repository
 git clone https://github.com/orlandol23/ai-dlh.git

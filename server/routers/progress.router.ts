@@ -6,6 +6,7 @@ import { modules, progressRecords, type QuizQuestion, type ProgressRecord } from
 import { eq, and, ne, desc, sql } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 import { blockchainQueueService } from '../services/blockchain-queue.service.js';
+import { getErrorCode } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 
 /**
@@ -16,12 +17,7 @@ import { logger } from '../utils/logger.js';
  * record instead of surfacing a 500.
  */
 function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === '23505'
-  );
+  return getErrorCode(error) === '23505';
 }
 
 /**

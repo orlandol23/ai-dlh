@@ -11,7 +11,7 @@ A full-stack Web3 learning platform: generative AI builds a study module on dema
 ![React](https://img.shields.io/badge/React-18-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6)
 ![tRPC](https://img.shields.io/badge/tRPC-10-398CCB)
-![Tests](https://img.shields.io/badge/tests-365%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-367%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 > ### 🔗 The fastest way to inspect this project
@@ -216,17 +216,29 @@ Postgres is the system of record for queue state, which is why a restart never l
 | Contracts | Solidity 0.8.20, Hardhat, OpenZeppelin v5, ethers v6, TypeChain |
 | Web3 client | viem 2 in the frontend (wallet login, since #29; no wagmi, see limitations); ethers v6 server-side (signature verification + custodial queue signer) |
 | AI | Google Gemini, Anthropic Claude, Alibaba Qwen |
-| CI | GitHub Actions: lint, typecheck, tests and build for frontend and backend; compile and tests for contracts |
+| CI | GitHub Actions: lint, typecheck, tests and build for frontend and backend; compile and tests for contracts; end-to-end tests in a browser against the Docker stack |
 
 ---
 
 ## Running it locally
 
-Requires Node 24+, PostgreSQL, a Sepolia RPC URL, a funded test wallet, and at least a Gemini API key. The backend validates its environment on boot and exits if anything required is missing, so there is no half-configured state.
+### Everything, with one command
+
+Docker is the only requirement: no account, no API key, no funded wallet.
 
 ```bash
 git clone https://github.com/orlandol23/ai-dlh.git
 cd ai-dlh
+docker compose up --build        # then open http://localhost:8080
+```
+
+This starts Postgres, a local Ethereum chain with the contract deployed, the API and the site. The login, the grading, the queue and the transactions are the real ones, on your machine. The AI answer is a recording (`AI_PROVIDER=recorded`), so every topic gives the same module; set `AI_PROVIDER=auto` and `GEMINI_API_KEY` to generate for real. Signing in needs a browser wallet such as MetaMask on any account, even an empty one, because it signs a message and sends nothing. The links to Etherscan do not work here, since the transactions are on your own chain.
+
+### For development, against Sepolia
+
+Requires Node 24+, PostgreSQL, a Sepolia RPC URL, a funded test wallet, and at least a Gemini API key. The backend validates its environment on boot and exits if anything required is missing, so there is no half-configured state.
+
+```bash
 npm install
 
 cp .env.example .env
@@ -240,19 +252,27 @@ npm run db:push                  # apply the schema
 npm run dev                      # frontend on :5173, backend on :3000
 ```
 
-To look at the interface only, run `npm run dev:frontend` and open `/demo`: guest mode needs none of the variables above. The full flow has no Docker setup and no mock mode: it needs a real database, a real RPC endpoint and a real API key.
+To look at the interface only, run `npm run dev:frontend` and open `/demo`: guest mode needs none of the variables above.
 
 ## Tests
 
-365 tests pass across the three workspaces. Run each one directly:
+367 tests pass across the three workspaces. Run each one directly:
 
 ```bash
-cd server    && npx vitest run     # 222 tests, 18 files
+cd server    && npx vitest run     # 224 tests, 19 files
 cd frontend  && npx vitest run     # 120 tests, 15 files
 cd contracts && npx hardhat test   #  23 tests
 ```
 
 Use those three commands rather than the root `npm test`, which only covers contracts and backend and starts Vitest in watch mode.
+
+The end-to-end tests drive a browser against the Docker stack, on every pull request. A new user signs in with a real signature, generates a module, passes the quiz, waits for the queue to record it on the chain and opens the public certificate; another test passes the same quiz five times at once and checks that a single record is paid for; the last one reaches the daily AI limit.
+
+```bash
+npx playwright install chromium
+DAILY_LIMIT_AI_CALLS=3 docker compose up --build --wait
+DAILY_LIMIT_AI_CALLS=3 npm run test:e2e
+```
 
 Coverage percentages are not published because they are not measured in CI.
 
@@ -286,7 +306,7 @@ Stated explicitly, because a portfolio that hides its edges is not worth reading
 - **Per-user rate limiting is in-memory.** The daily spending limits are in Postgres, but the hourly limits per user are not: that counter is per-instance and resets on redeploy. That is a deliberate trade-off for a single-instance deployment and needs Redis before scaling horizontally.
 - **The database is a free-tier serverless Postgres with a monthly compute allowance.** When it is exhausted the database refuses connections until the allowance resets, and the API is down for the remainder of the month. The queue worker is event-driven precisely so an idle deployment wakes the database only a handful of times a day (the safety-net poll); the allowance is a free-tier constraint, not an architectural one. Two operational corollaries: point uptime monitors at `/healthz` (no I/O), never at `/health`, whose database probe would keep the compute awake around the clock; and treat any unexplained allowance burn as "something is waking the database" — the provider's monitoring dashboard shows compute-active periods, which reveal the wakeup cadence and therefore the culprit.
 - **Translations are partly machine-generated.** English and Brazilian Portuguese are human-written; Spanish, French, Japanese and Arabic are machine-translated and flagged in the source as pending human review.
-- **No end-to-end tests.** The test suite is unit-level, and router tests mock the database. E2E coverage is planned, not present, and is tracked in the roadmap below.
+- **The end-to-end tests cover the main path, not every screen.** They run on a local chain with a scripted wallet and a recorded AI answer. A real MetaMask, Sepolia itself and the AI providers are outside what CI can check.
 - **Solidity static analysis is gated, not audited.** CI runs Slither (fails on medium and high findings) and a gas regression gate (2% tolerance against `contracts/gas-baseline.json`). That is a lint, not a security audit; the contract has not been audited.
 - **Reference documentation is thin.** The standalone architecture and API documents described an earlier single-provider version without the queue or VARK, so they were removed rather than left to mislead. This README and the ADRs under `docs/adr/` are the current source of truth; `docs/DEPLOYMENT.md` has been rewritten for the real Vercel + Railway + Neon topology, but it is not as deep as this README on the engineering rationale.
 
@@ -296,7 +316,7 @@ Stated explicitly, because a portfolio that hides its edges is not worth reading
 - [x] SIWE / EIP-4361 in place of the hand-rolled signature scheme ([#44](https://github.com/orlandol23/ai-dlh/pull/44))
 - [x] Slither and a gas regression gate in CI ([#35](https://github.com/orlandol23/ai-dlh/pull/35))
 - [ ] Multi-chain queue: keep the free tier on a testnet, mint paid certificates on an L2
-- [ ] Playwright smoke tests as a release gate
+- [x] Playwright end-to-end tests on every pull request, against the Docker stack ([#47](https://github.com/orlandol23/ai-dlh/pull/47))
 - [ ] Human review pass over the machine-translated locales
 
 ## License

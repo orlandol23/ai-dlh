@@ -11,8 +11,8 @@ echo ""
 echo "📦 Checking Node.js version..."
 NODE_VERSION=$(node -v | cut -d'v' -f2 | cut -d'.' -f1)
 
-if [ "$NODE_VERSION" -lt 20 ]; then
-    echo "❌ Node.js 20+ é necessário. Versão atual: $(node -v)"
+if [ "$NODE_VERSION" -lt 24 ]; then
+    echo "❌ Node.js 24+ é necessário. Versão atual: $(node -v)"
     exit 1
 fi
 

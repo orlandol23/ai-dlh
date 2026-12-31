@@ -42,7 +42,7 @@ npm workspaces monorepo with three packages:
 | Workspace   | Stack                                              |
 | ----------- | -------------------------------------------------- |
 | `frontend/` | React 18, Vite, TypeScript, Zustand, tRPC client    |
-| `server/`   | Node 20, Express, tRPC v10, Drizzle ORM, PostgreSQL |
+| `server/`   | Node 24, Express, tRPC v10, Drizzle ORM, PostgreSQL |
 | `contracts/`| Solidity 0.8.20, Hardhat, OpenZeppelin v5, ethers v6|
 
 ## Install
@@ -51,7 +51,7 @@ npm workspaces monorepo with three packages:
 npm install
 ```
 
-Requires Node 20+.
+Requires Node 24+.
 
 ## Tests
 

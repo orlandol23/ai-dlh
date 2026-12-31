@@ -12,7 +12,7 @@ Complete guide to set up the AI-Powered Decentralized Learning Hub.
 
 | Software | Version           | Check Command                                   |
 | -------- | ----------------- | ----------------------------------------------- |
-| Node.js  | 20+               | `node --version`                                |
+| Node.js  | 24+               | `node --version`                                |
 | Git      | Any               | `git --version`                                 |
 | MetaMask | Browser extension | Install from [metamask.io](https://metamask.io) |
 

@@ -5,6 +5,7 @@
   "exit": "Quitter le mode invité",
   "banner": "Mode invité : leçons d'exemple, rien n'est envoyé sur la blockchain et votre progression est effacée à la fermeture de cet onglet.",
   "generatorDescription": "Générer un module est un appel d'IA payant, il faut donc un portefeuille. Les leçons d'exemple sont gratuites.",
+  "sampleLesson": "Leçon d'exemple",
   "sampleLessons": "Leçons d'exemple",
   "ledgerDescription": "Quiz corrigés, du plus récent au plus ancien. En mode invité, ils restent dans cet onglet.",
   "noAttempts": "Aucune tentative. Ouvrez une leçon d'exemple pour commencer.",

@@ -432,7 +432,7 @@ export const ModulePage = () => {
                 topic={module.topic}
                 level={module.level}
                 estimatedTime={module.estimatedTime}
-                provider={module.provider}
+                source={isGuest ? t('guest:sampleLesson') : module.provider}
                 content={module.content}
                 hasAttempt={!!progress}
                 onStartQuiz={handleStartQuiz}

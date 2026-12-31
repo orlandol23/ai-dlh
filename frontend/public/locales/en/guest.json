@@ -5,6 +5,7 @@
   "exit": "Leave guest mode",
   "banner": "Guest mode: sample lessons, nothing goes on-chain, and your progress is erased when you close this tab.",
   "generatorDescription": "Generating a module is a paid AI call, so it needs a wallet. The sample lessons are free to try.",
+  "sampleLesson": "Sample lesson",
   "sampleLessons": "Sample lessons",
   "ledgerDescription": "Graded quizzes, newest first. In guest mode they stay in this tab.",
   "noAttempts": "No attempts yet. Open a sample lesson to start.",

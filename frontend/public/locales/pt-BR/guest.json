@@ -5,6 +5,7 @@
   "exit": "Sair do modo visitante",
   "banner": "Modo visitante: lições de exemplo, nada vai para a blockchain e seu progresso se apaga quando você fecha esta aba.",
   "generatorDescription": "Gerar um módulo é uma chamada paga de IA, por isso exige carteira. As lições de exemplo são grátis.",
+  "sampleLesson": "Lição de exemplo",
   "sampleLessons": "Lições de exemplo",
   "ledgerDescription": "Quizzes corrigidos, mais recentes primeiro. No modo visitante eles ficam só nesta aba.",
   "noAttempts": "Nenhuma tentativa ainda. Abra uma lição de exemplo para começar.",

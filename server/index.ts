@@ -7,6 +7,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { appRouter } from './routers/index.js';
 import { createContext } from './context.js';
 import { corsMiddleware } from './middleware/cors.middleware.js';
+import { metricsEndpoint } from './middleware/metrics.middleware.js';
 import { globalRateLimiter } from './middleware/rate-limit.middleware.js';
 import { logger } from './utils/logger.js';
 import { config } from './utils/env.js';
@@ -107,6 +108,9 @@ app.get('/health', async (req, res) => {
     wallet: walletMonitorService.getStatus(),
   });
 });
+
+// Counters kept in memory, so reading them never wakes the database.
+app.get('/metrics', metricsEndpoint(config.METRICS_TOKEN));
 
 // tRPC endpoint
 app.use(

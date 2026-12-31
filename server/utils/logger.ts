@@ -85,11 +85,13 @@ function safeStringify(value: unknown): string {
   return out.length > MAX_META_CHARS ? `${out.slice(0, MAX_META_CHARS)}…[truncated]` : out;
 }
 
+const inProduction = config.NODE_ENV === 'production';
+
 const format = winston.format.combine(
-  winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+  winston.format.timestamp(inProduction ? undefined : { format: 'YYYY-MM-DD HH:mm:ss' }),
   winston.format.errors({ stack: true }),
   winston.format.splat(),
-  winston.format.colorize({ all: true }),
+  ...(inProduction ? [] : [winston.format.colorize({ all: true })]),
   winston.format.printf((info) => {
     const { timestamp, level, message, stack, ...rest } = info as Record<string, unknown>;
     try {
@@ -104,7 +106,11 @@ const format = winston.format.combine(
           meta[key] = value;
         }
       }
-      const metaString = Object.keys(meta).length ? ` ${safeStringify(meta)}` : '';
+      const details = Object.keys(meta).length ? safeStringify(meta) : undefined;
+      // One JSON object per line, so the log viewer can filter by level.
+      if (inProduction) return JSON.stringify({ timestamp, level, message, details, stack });
+
+      const metaString = details ? ` ${details}` : '';
       const stackString = stack ? `\n${stack}` : '';
       return `${timestamp} ${level}: ${message}${metaString}${stackString}`;
     } catch {
@@ -114,21 +120,16 @@ const format = winston.format.combine(
   })
 );
 
-// Define transports
+// The files are for local debugging. In production the platform collects the
+// console, and files would only grow on a disk that each deploy throws away.
 const transports = [
-  // Console transport
   new winston.transports.Console(),
-
-  // File transport for errors
-  new winston.transports.File({
-    filename: 'logs/error.log',
-    level: 'error',
-  }),
-
-  // File transport for all logs
-  new winston.transports.File({
-    filename: 'logs/combined.log'
-  }),
+  ...(inProduction
+    ? []
+    : [
+        new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
+        new winston.transports.File({ filename: 'logs/combined.log' }),
+      ]),
 ];
 
 // Create logger instance

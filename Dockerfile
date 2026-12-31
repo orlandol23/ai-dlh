@@ -34,7 +34,6 @@ COPY e2e/package.json e2e/
 RUN npm ci --omit=dev -w server
 COPY --from=server-build /app/server/dist server/dist
 COPY server/db/migrations server/db/migrations
-RUN mkdir -p server/logs && chown node server/logs
 WORKDIR /app/server
 USER node
 CMD ["node", "dist/index.js"]

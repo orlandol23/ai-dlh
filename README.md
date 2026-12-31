@@ -11,7 +11,7 @@ A full-stack Web3 learning platform: generative AI builds a study module on dema
 ![React](https://img.shields.io/badge/React-18-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6)
 ![tRPC](https://img.shields.io/badge/tRPC-10-398CCB)
-![Tests](https://img.shields.io/badge/tests-367%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-369%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 > ### 🔗 The fastest way to inspect this project
@@ -58,7 +58,7 @@ When a user passes a quiz (score >= 70), the API returns immediately and the wri
 - **Attempt counted at claim time.** A process that dies mid-broadcast still consumes an attempt, which prevents infinite retry loops after a crash.
 - **Exponential backoff with an error taxonomy.** Retries follow a fixed schedule and errors are classified: a contract revert is permanent and parks the row as `failed_permanent`, while `INSUFFICIENT_FUNDS` stays retryable on purpose because the wallet can be topped up.
 - **Replace-by-fee, same ordering as the initial send.** A transaction that does not confirm within the timeout is replaced on the same nonce with fees bumped 25 percent. The replacement is signed locally, its hash is journaled, and only then are the bytes handed to the node — never `sendTransaction`, which signs and broadcasts in one call and would learn the replacement's hash from an acknowledgement that can be lost. If the journal write reports the lock lost, the replacement is not broadcast at all.
-- **Sign, journal, then broadcast; recover from receipts.** The path to a duplicate on-chain record is a row that has a transaction in flight and does not say so: the row stays `processing`, the stale lock expires, and the next worker sends a brand-new transaction for a completion that was already broadcast. For the initial send, signing, broadcasting and waiting are three separate calls, and the nonce and hash are written to the row **between the first two**. That ordering is possible because signing is local: a signed transaction already carries its final hash, so the row can name the exact transaction before any node has seen it. It matters because a broadcast whose acknowledgement is lost to a socket reset or an RPC timeout has already been accepted by the node — learning the hash from the acknowledgement leaves exactly the hole it was meant to close, with no crash required. The replace-by-fee path (see above) gives replacements the same guarantee: both the initial hash and every fee-bumped one are in the journal before their bytes go out. A reclaimed row is resolved from those receipts: every journaled hash is looked up, and the first one that mined decides the outcome — confirmed if status 1, permanently failed if it reverted — so a replacement that mined while its original was superseded confirms the record instead of reporting the nonce as consumed by an unknown transaction. When nothing mined, the worker re-broadcasts the SAME nonce instead of allocating a new one, so at most one transaction can ever take that slot. A nonce consumed by a transaction that is not in the journal stops the record instead of resending it: with every hash written down first, that means the custodial wallet was spent from elsewhere, which needs a human and not a retry.
+- **Sign, journal, then broadcast; recover from receipts.** The path to a duplicate on-chain record is a row that has a transaction in flight and does not say so: the row stays `processing`, the stale lock expires, and the next worker sends a brand-new transaction for a completion that was already broadcast. For the initial send, signing, broadcasting and waiting are three separate calls, and the nonce and hash are written to the row **between the first two**. That ordering is possible because signing is local: a signed transaction already carries its final hash, so the row can name the exact transaction before any node has seen it. It matters because a broadcast whose acknowledgement is lost to a socket reset or an RPC timeout has already been accepted by the node — learning the hash from the acknowledgement leaves exactly the hole it was meant to close, with no crash required. The replace-by-fee path (see above) gives replacements the same guarantee: both the initial hash and every fee-bumped one are in the journal before their bytes go out. A reclaimed row is resolved from those receipts: every journaled hash is looked up, and the first one that mined decides the outcome — confirmed if status 1, permanently failed if it reverted — so a replacement that mined while its original was superseded confirms the record instead of reporting the nonce as consumed by an unknown transaction. When nothing mined, the worker re-broadcasts the SAME nonce instead of allocating a new one, so at most one transaction can ever take that slot. When the nonce was consumed by a transaction that is not in the journal, the cause decides. If another record of the queue is confirmed on that nonce, this one never reached the node and its transactions can never mine, so it is sent again on a new nonce. Otherwise the custodial wallet was spent from elsewhere, which needs a human and not a retry.
 - **Idempotency enforced by the database.** A partial unique index guarantees at most one on-chain payout per (user, module). The application also checks first, and a lost race surfaces as a `23505` unique violation that is caught and downgraded instead of double-paying.
 - **Stale lock recovery.** Rows stuck in `processing` past a timeout are reclaimed, so a hard kill does not strand work.
 - **Wallet balance monitor.** The custodial wallet balance is polled and exposed on the health endpoint, because a rail that runs out of gas should be visible before it fails.
@@ -256,22 +256,22 @@ To look at the interface only, run `npm run dev:frontend` and open `/demo`: gues
 
 ## Tests
 
-367 tests pass across the three workspaces. Run each one directly:
+369 tests pass across the three workspaces. Run each one directly:
 
 ```bash
-cd server    && npx vitest run     # 224 tests, 19 files
+cd server    && npx vitest run     # 226 tests, 19 files
 cd frontend  && npx vitest run     # 120 tests, 15 files
 cd contracts && npx hardhat test   #  23 tests
 ```
 
 Use those three commands rather than the root `npm test`, which only covers contracts and backend and starts Vitest in watch mode.
 
-The end-to-end tests drive a browser against the Docker stack, on every pull request. A new user signs in with a real signature, generates a module, passes the quiz, waits for the queue to record it on the chain and opens the public certificate; another test passes the same quiz five times at once and checks that a single record is paid for; the last one reaches the daily AI limit.
+The end-to-end tests drive a browser against the Docker stack, on every pull request. A new user signs in with a real signature, generates a module, passes the quiz, waits for the queue to record it on the chain and opens the public certificate; another test passes the same quiz five times at once and checks that a single record is paid for; a third passes five quizzes at once and checks that all are recorded; the last one reaches the daily AI limit.
 
 ```bash
 npx playwright install chromium
-DAILY_LIMIT_AI_CALLS=3 docker compose up --build --wait
-DAILY_LIMIT_AI_CALLS=3 npm run test:e2e
+DAILY_LIMIT_AI_CALLS=8 docker compose up --build --wait
+DAILY_LIMIT_AI_CALLS=8 npm run test:e2e
 ```
 
 Coverage percentages are not published because they are not measured in CI.

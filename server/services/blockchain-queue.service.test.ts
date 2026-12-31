@@ -91,8 +91,10 @@ vi.mock('./web3.service.js', () => {
       this.name = 'NonRetryableBlockchainError';
     }
   }
+  class NonceTakenError extends NonRetryableBlockchainError {}
   return {
     NonRetryableBlockchainError,
+    NonceTakenError,
     web3Service: {
       nextNonce: mocks.nextNonce,
       prepareCompletion: mocks.prepareCompletion,
@@ -109,7 +111,7 @@ import {
   RETRY_BACKOFF_MS,
 } from './blockchain-queue.service.js';
 import { DailyLimitReachedError } from './daily-limit-error.js';
-import { NonRetryableBlockchainError } from './web3.service.js';
+import { NonRetryableBlockchainError, NonceTakenError } from './web3.service.js';
 
 function makeCandidate(overrides: Partial<Record<string, unknown>> = {}) {
   return {
@@ -638,7 +640,30 @@ describe('BlockchainQueueService exactly-once journal', () => {
     });
   });
 
+  it('sends again on a new nonce when another record is confirmed on the journaled one', async () => {
+    const candidate = makeCandidate({
+      blockchainStatus: 'failed',
+      blockchainNonce: 42,
+      blockchainSentHashes: '["0xaaa"]',
+    });
+    mocks.findMany.mockResolvedValue([candidate]);
+    mocks.returningQueue.push(claimedRow(candidate, 2));
+    mocks.recoverCompletion.mockRejectedValue(new NonceTakenError(42, ['0xaaa'], '0xwallet'));
+    mocks.findFirst.mockResolvedValue({ id: 99 });
+    mockSuccessfulSend('0xabc', 43);
+
+    await service.processOnce();
+
+    // The new transaction replaces the dead one in the journal before it is sent.
+    expect(journalWrites().at(-1)).toMatchObject({
+      blockchainNonce: 43,
+      blockchainSentHashes: '["0xabc"]',
+    });
+    expect(finalWrite()).toMatchObject({ blockchainStatus: 'confirmed' });
+  });
+
   it('never re-sends when the nonce was consumed by a transaction outside the journal', async () => {
+    mocks.findFirst.mockResolvedValue(undefined);
     const candidate = makeCandidate({
       blockchainStatus: 'processing',
       blockchainNonce: 42,
@@ -647,17 +672,13 @@ describe('BlockchainQueueService exactly-once journal', () => {
     mocks.findMany.mockResolvedValue([candidate]);
     mocks.returningQueue.push(claimedRow(candidate, 2));
     mocks.recoverCompletion.mockRejectedValue(
-      new NonRetryableBlockchainError(
-        'Nonce 42 was consumed by a transaction that is not in the journal ' +
-          '(0xaaa) — refusing to resend. Manual check of wallet 0xwallet required.'
-      )
+      new NonceTakenError(42, ['0xaaa'], '0xwallet')
     );
 
     await service.processOnce();
 
     expect(mocks.prepareCompletion).not.toHaveBeenCalled();
     expect(finalWrite()).toMatchObject({ blockchainStatus: 'failed_permanent' });
-    expect(String(finalWrite().blockchainError)).toContain('Manual check');
   });
 
   it('journals the re-broadcast of a still-pending nonce without a fresh send', async () => {

@@ -1,9 +1,10 @@
-import { and, asc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { progressRecords, type BlockchainStatus } from '../db/schema.js';
 import {
   web3Service,
   NonRetryableBlockchainError,
+  NonceTakenError,
   type BlockchainReceipt,
 } from './web3.service.js';
 import { config } from '../utils/env.js';
@@ -556,14 +557,45 @@ export class BlockchainQueueService {
     );
 
     const journaled = [...hashes];
-    return web3Service.recoverCompletion(
-      { nonce, hashes, moduleId: record.moduleId, score: record.score, topic },
-      config.BLOCKCHAIN_TX_TIMEOUT_MS,
-      async (replacementHash) => {
-        journaled.push(replacementHash);
-        await this.journal(record, nonce, journaled);
-      }
-    );
+    try {
+      return await web3Service.recoverCompletion(
+        { nonce, hashes, moduleId: record.moduleId, score: record.score, topic },
+        config.BLOCKCHAIN_TX_TIMEOUT_MS,
+        async (replacementHash) => {
+          journaled.push(replacementHash);
+          await this.journal(record, nonce, journaled);
+        }
+      );
+    } catch (error) {
+      if (!(error instanceof NonceTakenError)) throw error;
+      if (!(await this.spentByAnotherRecord(nonce, record.id))) throw error;
+
+      logger.info(
+        `Queue record ${record.id}: nonce ${nonce} went to another record, sending on a new one`
+      );
+      return this.sendAndJournal(record, topic);
+    }
+  }
+
+  /**
+   * Whether another record of this queue is confirmed on this nonce.
+   *
+   * It happens after a send that never reached the node: the nonce stays free
+   * on the chain, so the next record gets the same one and mines it. A nonce
+   * mines once, so this record's transactions are dead for certain and sending
+   * again cannot duplicate it. Without a confirmed record to explain the
+   * spent nonce, the cause is unknown and the row still waits for a human.
+   */
+  private async spentByAnotherRecord(nonce: number, recordId: number): Promise<boolean> {
+    const spender = await db.query.progressRecords.findFirst({
+      where: and(
+        eq(progressRecords.blockchainNonce, nonce),
+        eq(progressRecords.blockchainStatus, 'confirmed'),
+        ne(progressRecords.id, recordId)
+      ),
+      columns: { id: true },
+    });
+    return spender !== undefined;
   }
 
   /**

@@ -64,6 +64,13 @@
       "when": 1798732128366,
       "tag": "0008_daily_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798732502023,
+      "tag": "0009_server_nonces_and_revocable_sessions",
+      "breakpoints": true
     }
   ]
 }

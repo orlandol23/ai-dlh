@@ -148,7 +148,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),
 
-  // Max clock-skew / replay window for signed Web3 login messages (ms).
+  // How long an issued nonce and a signed login message stay valid (ms).
   AUTH_MESSAGE_MAX_AGE_MS: z
     .string()
     .default('300000') // 5 min
@@ -164,6 +164,19 @@ const envSchema = z.object({
     .transform((v) => parseInt(v, 10))
     .pipe(z.number().int().min(1)),
   RATE_LIMIT_GLOBAL_WINDOW_MS: z
+    .string()
+    .default('900000') // 15 min
+    .transform((v) => parseInt(v, 10))
+    .pipe(z.number().int().min(1_000)),
+
+  // Per-IP limit for each step of a login (auth.getNonce and auth.login).
+  // Both are open to anyone and write to the database.
+  RATE_LIMIT_LOGIN_MAX: z
+    .string()
+    .default('20')
+    .transform((v) => parseInt(v, 10))
+    .pipe(z.number().int().min(1)),
+  RATE_LIMIT_LOGIN_WINDOW_MS: z
     .string()
     .default('900000') // 15 min
     .transform((v) => parseInt(v, 10))

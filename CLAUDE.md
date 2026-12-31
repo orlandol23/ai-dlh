@@ -59,12 +59,12 @@ Run each workspace directly — the root `npm test` covers only contracts and
 backend:
 
 ```bash
-cd server    && npx vitest run   # 205 tests, 16 files
-cd frontend  && npx vitest run   # 114 tests, 13 files
+cd server    && npx vitest run   # 216 tests, 17 files
+cd frontend  && npx vitest run   # 117 tests, 14 files
 cd contracts && npx hardhat test #  23 tests
 ```
 
-Total: 342 tests. Keep the counts in `README.md` in sync when tests are added.
+Total: 356 tests. Keep the counts in `README.md` in sync when tests are added.
 
 ## Lint and build
 
@@ -132,6 +132,10 @@ lint step), on every push and pull request.
   paid call needs its own unit, and a retry or fallback is another call. The
   queue spends after signing and before journaling, only for a fresh nonce:
   recovery and fee bumps must stay exempt. See ADR-0008.
+- The login message is one exact EIP-4361 text, built in
+  `frontend/src/lib/wallet.ts` and matched by `LOGIN_MESSAGE_REGEX` in
+  `services/auth.service.ts`. Change both together; each suite spells the text
+  out. `auth_nonces.used_at` is null until a login spends the nonce. See ADR-0009.
 - Migrations are checked against `db/schema.ts` in CI. After changing the
   schema, run `npm run db:generate` in `server/` and commit the result.
 - Guest mode (`frontend/src/guest/`) answers tRPC calls in the browser. A new

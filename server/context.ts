@@ -15,10 +15,7 @@ export async function createContext({ req, res }: CreateExpressContextOptions) {
 
   if (token) {
     try {
-      const payload = authService.verifyToken(token);
-      if (payload) {
-        user = await authService.getUserById(payload.userId);
-      }
+      user = await authService.getUserByToken(token);
     } catch (error) {
       logger.warn('Invalid token in request');
     }

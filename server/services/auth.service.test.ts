@@ -7,14 +7,13 @@ const JWT_SECRET = 'test-jwt-secret-with-at-least-32-chars!!';
 const MAX_AGE_MS = 300_000; // mirrors the 5 min default
 
 const mocks = vi.hoisted(() => ({
-  // Tracks consumed (nonce, wallet) pairs to emulate the DB unique index —
-  // the default implementation set in beforeEach throws Postgres' 23505 on
-  // a duplicate, exactly like the real auth_nonces constraint.
-  usedNonces: new Set<string>(),
-  insertNonce: vi.fn(),
-  upsertUser: vi.fn(),
-  usersFindFirst: vi.fn(),
-  deleteWhere: vi.fn(),
+  /** The auth_nonces table, by nonce. */
+  nonces: new Map<string, { wallet: string; issuedAt: number; spent: boolean }>(),
+  /** The one row of the users table. */
+  user: { id: 42, walletAddress: '', tokenVersion: 0 },
+  upserts: 0,
+  nonceError: null as Error | null,
+  upsertError: null as Error | null,
 }));
 
 // env.ts validates process.env and exits on failure — stub it out so the
@@ -34,27 +33,56 @@ vi.mock('../utils/env.js', () => ({
   isTest: () => true,
 }));
 
-// The DB mock distinguishes the two tables touched inside the login
-// transaction by identity: authNonces inserts resolve/reject directly
-// (unique-index emulation above), users inserts go through the
-// onConflictDoUpdate().returning() upsert chain.
+// A real Drizzle instance over a fake executor, so the SQL under test is the
+// SQL that ships. The executor applies the WHERE of the login to the maps above
+// using the parameters the statement really carries.
 vi.mock('../db/index.js', async () => {
-  const schema = await import('../db/schema.js');
-  const tx = {
-    insert: (table: unknown) => ({
-      values: (vals: Record<string, unknown>) => {
-        if (table === schema.authNonces) return mocks.insertNonce(vals);
-        return {
-          onConflictDoUpdate: () => ({ returning: () => mocks.upsertUser(vals) }),
-        };
-      },
-    }),
+  const { drizzle } = await import('drizzle-orm/pg-proxy');
+  const userRow = () => {
+    const { id, walletAddress, tokenVersion } = mocks.user;
+    const created = '2026-01-01 00:00:00';
+    const profile = [null, null, null, 'default', null, null, null];
+    return [id, walletAddress, ...profile, tokenVersion, created, created];
   };
+  const executor = async (statement: string, params: unknown[]) => {
+    const values = params as string[];
+    if (statement.startsWith('insert into "auth_nonces"')) {
+      const [nonce, wallet] = values;
+      mocks.nonces.set(nonce, { wallet, issuedAt: Date.now(), spent: false });
+      return { rows: [] };
+    }
+    if (statement.startsWith('update "auth_nonces"')) {
+      if (mocks.nonceError) throw mocks.nonceError;
+      expect(statement).toContain('"used_at" is null');
+      const [, nonce, wallet, issuedAfter] = values;
+      const row = mocks.nonces.get(nonce);
+      const isUsable =
+        row && !row.spent && row.wallet === wallet && row.issuedAt > Date.parse(issuedAfter);
+      if (!isUsable) return { rows: [] };
+      row.spent = true;
+      return { rows: [[1]] };
+    }
+    if (statement.startsWith('insert into "users"')) {
+      if (mocks.upsertError) throw mocks.upsertError;
+      mocks.upserts += 1;
+      mocks.user.walletAddress = values[0];
+      return { rows: [userRow()] };
+    }
+    if (statement.startsWith('update "users" set "token_version" = "users"."token_version" + 1')) {
+      mocks.user.tokenVersion += 1;
+      return { rows: [] };
+    }
+    if (statement.startsWith('delete from "auth_nonces"')) return { rows: [] };
+    throw new Error(`unexpected statement: ${statement}`);
+  };
+  const db = drizzle(executor);
   return {
     db: {
-      transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
-      query: { users: { findFirst: mocks.usersFindFirst } },
-      delete: () => ({ where: mocks.deleteWhere }),
+      insert: db.insert.bind(db),
+      update: db.update.bind(db),
+      delete: db.delete.bind(db),
+      transaction: (work: (tx: typeof db) => unknown) => work(db),
+      query: { users: { findFirst: async () => ({ ...mocks.user }) } },
     },
   };
 });
@@ -80,24 +108,38 @@ vi.mock('./web3.service.js', async () => {
 
 import { authService } from './auth.service.js';
 
-/** Nonce in the grammar's [A-Za-z0-9_-]{16,128} alphabet (~22 chars). */
-function freshNonce(): string {
-  return randomBytes(16).toString('base64url');
-}
-
+/**
+ * The exact message `buildLoginMessage` produces in frontend/src/lib/wallet.ts.
+ * Both suites spell it out, so changing one side alone turns a test red.
+ */
 function loginMessage(opts: {
   address: string;
+  nonce: string;
   domain?: string;
-  timestamp?: number | string;
-  nonce?: string;
+  uri?: string;
+  issuedAt?: number;
 }): string {
   return [
-    'AI-DLH Authentication',
-    `Domain: ${opts.domain ?? 'localhost:5173'}`,
-    `Address: ${opts.address}`,
-    `Timestamp: ${opts.timestamp ?? Date.now()}`,
-    `Nonce: ${opts.nonce ?? freshNonce()}`,
+    `${opts.domain ?? 'localhost:5173'} wants you to sign in with your Ethereum account:`,
+    opts.address,
+    '',
+    'Sign in to AI-DLH. This does not send a transaction and costs no gas.',
+    '',
+    `URI: ${opts.uri ?? 'http://localhost:5173'}`,
+    'Version: 1',
+    'Chain ID: 11155111',
+    `Nonce: ${opts.nonce}`,
+    `Issued At: ${new Date(opts.issuedAt ?? Date.now()).toISOString()}`,
   ].join('\n');
+}
+
+/** A message for `wallet`, on a nonce the server issued to it. */
+async function challengeFor(
+  signer: { address: string },
+  overrides: Partial<Parameters<typeof loginMessage>[0]> = {},
+): Promise<string> {
+  const nonce = await authService.issueNonce(signer.address);
+  return loginMessage({ address: signer.address, nonce, ...overrides });
 }
 
 /** Sign + submit in one go (the happy-path plumbing most tests share). */
@@ -109,27 +151,16 @@ async function login(
   return authService.authenticateWithSignature(wallet.address, message, signature);
 }
 
+const REFUSED = 'Login challenge expired or already used';
+
 let wallet: ethers.HDNodeWallet;
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  mocks.usedNonces.clear();
-
-  // Default DB behavior: nonce insert enforces the unique index, user
-  // upsert returns a row with the inserted wallet.
-  mocks.insertNonce.mockImplementation(async (vals: { nonce: string; walletAddress: string }) => {
-    const key = `${vals.nonce}|${vals.walletAddress}`;
-    if (mocks.usedNonces.has(key)) {
-      const err = new Error('duplicate key value violates unique constraint');
-      (err as Error & { code: string }).code = '23505';
-      throw err;
-    }
-    mocks.usedNonces.add(key);
-  });
-  mocks.upsertUser.mockImplementation(async (vals: { walletAddress: string }) => [
-    { id: 42, walletAddress: vals.walletAddress, learningStyle: null },
-  ]);
-  mocks.deleteWhere.mockResolvedValue(undefined);
+  mocks.nonces.clear();
+  mocks.user = { id: 42, walletAddress: '', tokenVersion: 0 };
+  mocks.upserts = 0;
+  mocks.nonceError = null;
+  mocks.upsertError = null;
 
   // Pin the probabilistic post-login nonce pruning (fires when < 0.01) off.
   vi.spyOn(Math, 'random').mockReturnValue(0.99);
@@ -138,103 +169,51 @@ beforeEach(() => {
 });
 
 describe('authenticateWithSignature — happy path', () => {
-  it('accepts a well-formed signed message and returns a verifiable JWT + user', async () => {
-    const result = await login(wallet, loginMessage({ address: wallet.address }));
+  it('accepts a signed challenge and returns a verifiable JWT + user', async () => {
+    const result = await login(wallet, await challengeFor(wallet));
 
     expect(result.user).toMatchObject({
       id: 42,
       walletAddress: wallet.address.toLowerCase(),
     });
-
-    const payload = authService.verifyToken(result.token);
-    expect(payload).toMatchObject({
+    expect(authService.verifyToken(result.token)).toMatchObject({
       userId: 42,
       walletAddress: wallet.address.toLowerCase(),
+      tokenVersion: 0,
     });
-  });
-
-  it('consumes the nonce and upserts the user with the lowercased wallet', async () => {
-    const nonce = freshNonce();
-    await login(wallet, loginMessage({ address: wallet.address, nonce }));
-
-    expect(mocks.insertNonce).toHaveBeenCalledWith({
-      nonce,
-      walletAddress: wallet.address.toLowerCase(),
-    });
-    expect(mocks.upsertUser).toHaveBeenCalledTimes(1);
-    expect(mocks.upsertUser.mock.calls[0][0].walletAddress).toBe(wallet.address.toLowerCase());
   });
 });
 
 describe('authenticateWithSignature — strict message grammar', () => {
-  it('rejects trailing content after the nonce line', async () => {
-    const message = loginMessage({ address: wallet.address }) + '\nExtra: injected';
-    await expect(login(wallet, message)).rejects.toThrow('Malformed login message');
-  });
+  const tamper: Array<[string, (message: string) => string]> = [
+    ['extra content at the end', (m) => `${m}\nResources:\n- https://evil.example`],
+    ['a missing nonce line', (m) => m.replace(/\nNonce: \w+/, '')],
+    ['a different statement', (m) => m.replace('costs no gas', 'is free')],
+    ['another chain', (m) => m.replace('Chain ID: 11155111', 'Chain ID: 1')],
+    ['reordered fields', (m) => m.replace(/(Version: 1)\n(Chain ID: \d+)/, '$2\n$1')],
+    ['a nonce that is too short', (m) => m.replace(/Nonce: \w+/, 'Nonce: short')],
+    ['a nonce with other characters', (m) => m.replace(/Nonce: \w{4}/, 'Nonce: a-b_')],
+    ['a malformed address', (m) => m.replace(/0x\w{40}/, '0x1234')],
+    ['a date that does not exist', (m) => m.replace(/\d{4}-\d\d-\d\dT/, '2026-13-45T')],
+    [
+      'the format used before EIP-4361',
+      () =>
+        `AI-DLH Authentication\nDomain: localhost:5173\nAddress: ${wallet.address}\n` +
+        `Timestamp: ${Date.now()}\nNonce: 0123456789abcdef`,
+    ],
+  ];
 
-  it('rejects a missing Nonce line', async () => {
-    const message = [
-      'AI-DLH Authentication',
-      'Domain: localhost:5173',
-      `Address: ${wallet.address}`,
-      `Timestamp: ${Date.now()}`,
-    ].join('\n');
-    await expect(login(wallet, message)).rejects.toThrow('Malformed login message');
-  });
+  it.each(tamper)('rejects %s', async (_name, change) => {
+    const message = change(await challengeFor(wallet));
 
-  it('rejects a wrong header line', async () => {
-    const message = loginMessage({ address: wallet.address }).replace(
-      'AI-DLH Authentication',
-      'Some Other App Authentication',
-    );
     await expect(login(wallet, message)).rejects.toThrow('Malformed login message');
-  });
-
-  it('rejects reordered fields even when all are present', async () => {
-    const message = [
-      'AI-DLH Authentication',
-      `Address: ${wallet.address}`,
-      'Domain: localhost:5173',
-      `Timestamp: ${Date.now()}`,
-      `Nonce: ${freshNonce()}`,
-    ].join('\n');
-    await expect(login(wallet, message)).rejects.toThrow('Malformed login message');
-  });
-
-  it('rejects a seconds-since-epoch (10-digit) timestamp', async () => {
-    const message = loginMessage({
-      address: wallet.address,
-      timestamp: Math.floor(Date.now() / 1000), // 10 digits, not 13
-    });
-    await expect(login(wallet, message)).rejects.toThrow('Malformed login message');
-  });
-
-  it('rejects a nonce shorter than 16 characters', async () => {
-    const message = loginMessage({ address: wallet.address, nonce: 'short-nonce' });
-    await expect(login(wallet, message)).rejects.toThrow('Malformed login message');
-  });
-
-  it('rejects a nonce with characters outside [A-Za-z0-9_-]', async () => {
-    const message = loginMessage({
-      address: wallet.address,
-      nonce: 'invalid!nonce#with$symbols%1234',
-    });
-    await expect(login(wallet, message)).rejects.toThrow('Malformed login message');
-  });
-
-  it('rejects a malformed address inside the message', async () => {
-    const message = loginMessage({ address: '0x1234notanaddress' });
-    const signature = await wallet.signMessage(message);
-    await expect(
-      authService.authenticateWithSignature(wallet.address, message, signature),
-    ).rejects.toThrow('Malformed login message');
   });
 });
 
 describe('authenticateWithSignature — address binding', () => {
   it('rejects when the message address differs from the claimed wallet', async () => {
     const other = ethers.Wallet.createRandom();
-    const message = loginMessage({ address: other.address });
+    const message = await challengeFor(other);
     const signature = await wallet.signMessage(message);
 
     await expect(
@@ -246,7 +225,7 @@ describe('authenticateWithSignature — address binding', () => {
 describe('authenticateWithSignature — signature verification', () => {
   it('rejects a message signed by a different wallet', async () => {
     const attacker = ethers.Wallet.createRandom();
-    const message = loginMessage({ address: wallet.address });
+    const message = await challengeFor(wallet);
     const signature = await attacker.signMessage(message);
 
     await expect(
@@ -255,7 +234,7 @@ describe('authenticateWithSignature — signature verification', () => {
   });
 
   it('rejects garbage signature bytes', async () => {
-    const message = loginMessage({ address: wallet.address });
+    const message = await challengeFor(wallet);
 
     await expect(
       authService.authenticateWithSignature(wallet.address, message, '0xdeadbeef'),
@@ -263,9 +242,9 @@ describe('authenticateWithSignature — signature verification', () => {
   });
 
   it('rejects when the message was altered after signing', async () => {
-    const original = loginMessage({ address: wallet.address, timestamp: Date.now() });
+    const original = await challengeFor(wallet);
     const signature = await wallet.signMessage(original);
-    const tampered = original.replace(/Timestamp: \d{13}/, `Timestamp: ${Date.now() + 1}`);
+    const tampered = original.replace(/Nonce: \w{4}/, 'Nonce: zzzz');
 
     await expect(
       authService.authenticateWithSignature(wallet.address, tampered, signature),
@@ -275,17 +254,22 @@ describe('authenticateWithSignature — signature verification', () => {
 
 describe('authenticateWithSignature — domain binding', () => {
   it('rejects a message signed for a different site', async () => {
-    const message = loginMessage({ address: wallet.address, domain: 'evil.example.com' });
+    const message = await challengeFor(wallet, { domain: 'evil.example.com' });
+    await expect(login(wallet, message)).rejects.toThrow('Domain mismatch');
+  });
+
+  it('rejects a message whose URI points to a different site', async () => {
+    const message = await challengeFor(wallet, { uri: 'https://evil.example.com' });
     await expect(login(wallet, message)).rejects.toThrow('Domain mismatch');
   });
 
   it('rejects the bare hostname when the expected origin carries a port', async () => {
-    const message = loginMessage({ address: wallet.address, domain: 'localhost' });
+    const message = await challengeFor(wallet, { domain: 'localhost' });
     await expect(login(wallet, message)).rejects.toThrow('Domain mismatch');
   });
 
   it('accepts the expected domain case-insensitively (RFC 3986 hostnames)', async () => {
-    const message = loginMessage({ address: wallet.address, domain: 'LOCALHOST:5173' });
+    const message = await challengeFor(wallet, { domain: 'LOCALHOST:5173' });
     const result = await login(wallet, message);
     expect(result.user.id).toBe(42);
   });
@@ -293,66 +277,101 @@ describe('authenticateWithSignature — domain binding', () => {
 
 describe('authenticateWithSignature — time window', () => {
   it('rejects a message older than AUTH_MESSAGE_MAX_AGE_MS', async () => {
-    const message = loginMessage({
-      address: wallet.address,
-      timestamp: Date.now() - MAX_AGE_MS - 1_000,
-    });
+    const message = await challengeFor(wallet, { issuedAt: Date.now() - MAX_AGE_MS - 1_000 });
     await expect(login(wallet, message)).rejects.toThrow('Message expired');
   });
 
   it('tolerates up to 30s of forward clock skew', async () => {
-    const message = loginMessage({ address: wallet.address, timestamp: Date.now() + 29_000 });
+    const message = await challengeFor(wallet, { issuedAt: Date.now() + 29_000 });
     const result = await login(wallet, message);
     expect(result.user.id).toBe(42);
   });
 
   it('rejects a timestamp more than 30s in the future', async () => {
-    const message = loginMessage({ address: wallet.address, timestamp: Date.now() + 31_000 });
+    const message = await challengeFor(wallet, { issuedAt: Date.now() + 31_000 });
     await expect(login(wallet, message)).rejects.toThrow('Message timestamp is in the future');
   });
 });
 
 describe('authenticateWithSignature — nonce anti-replay', () => {
-  it('rejects the second submission of the same nonce', async () => {
-    const message = loginMessage({ address: wallet.address });
-    const signature = await wallet.signMessage(message);
+  it('rejects a perfectly signed message on a nonce this server never issued', async () => {
+    // The replay this closes: until now the client made the nonce up, so a
+    // signature obtained elsewhere was good for one login within five minutes.
+    const nonce = randomBytes(16).toString('hex');
 
-    await authService.authenticateWithSignature(wallet.address, message, signature);
-    await expect(
-      authService.authenticateWithSignature(wallet.address, message, signature),
-    ).rejects.toThrow('Nonce already used');
-
-    expect(mocks.upsertUser).toHaveBeenCalledTimes(1); // replay never reached the upsert
+    await expect(login(wallet, loginMessage({ address: wallet.address, nonce }))).rejects.toThrow(
+      REFUSED,
+    );
+    expect(mocks.upserts).toBe(0);
   });
 
-  it('accepts a fresh nonce from the same wallet after a replay attempt', async () => {
-    const first = loginMessage({ address: wallet.address });
-    const signature = await wallet.signMessage(first);
-    await authService.authenticateWithSignature(wallet.address, first, signature);
-    await expect(
-      authService.authenticateWithSignature(wallet.address, first, signature),
-    ).rejects.toThrow('Nonce already used');
+  it('rejects the second submission of the same signature', async () => {
+    const message = await challengeFor(wallet);
+    await login(wallet, message);
 
-    const result = await login(wallet, loginMessage({ address: wallet.address }));
+    await expect(login(wallet, message)).rejects.toThrow(REFUSED);
+    expect(mocks.upserts).toBe(1); // the replay never reached the upsert
+  });
+
+  it('rejects a nonce issued to another wallet', async () => {
+    const other = ethers.Wallet.createRandom();
+    const nonce = await authService.issueNonce(other.address);
+
+    await expect(login(wallet, loginMessage({ address: wallet.address, nonce }))).rejects.toThrow(
+      REFUSED,
+    );
+  });
+
+  it('rejects a nonce older than the validity window, whatever date the message claims', async () => {
+    const message = await challengeFor(wallet);
+    for (const row of mocks.nonces.values()) row.issuedAt -= MAX_AGE_MS + 1_000;
+
+    await expect(login(wallet, message)).rejects.toThrow(REFUSED);
+  });
+
+  it('accepts a new challenge after a replay attempt', async () => {
+    const first = await challengeFor(wallet);
+    await login(wallet, first);
+    await expect(login(wallet, first)).rejects.toThrow(REFUSED);
+
+    const result = await login(wallet, await challengeFor(wallet));
     expect(result.user.id).toBe(42);
   });
 
-  it('maps non-unique-violation DB failures to a generic error (no detail leaks)', async () => {
-    const dbError = new Error('connection to server was lost: host=10.0.0.5 db=prod');
-    (dbError as Error & { code: string }).code = '08006';
-    mocks.insertNonce.mockRejectedValueOnce(dbError);
+  it('maps DB failures to a generic error (no detail leaks)', async () => {
+    const message = await challengeFor(wallet);
+    mocks.nonceError = new Error('connection to server was lost: host=10.0.0.5 db=prod');
 
-    await expect(login(wallet, loginMessage({ address: wallet.address }))).rejects.toThrow(
-      'Authentication failed',
-    );
+    await expect(login(wallet, message)).rejects.toThrow(/^Authentication failed$/);
   });
 
   it('maps user-upsert failures to the same generic error', async () => {
-    mocks.upsertUser.mockRejectedValueOnce(new Error('relation "users" does not exist'));
+    const message = await challengeFor(wallet);
+    mocks.upsertError = new Error('relation "users" does not exist');
 
-    await expect(login(wallet, loginMessage({ address: wallet.address }))).rejects.toThrow(
-      'Authentication failed',
-    );
+    await expect(login(wallet, message)).rejects.toThrow(/^Authentication failed$/);
+  });
+});
+
+describe('session revocation', () => {
+  it('rejects a token captured before logout, and accepts one from a new login', async () => {
+    const { token: captured } = await login(wallet, await challengeFor(wallet));
+    await expect(authService.getUserByToken(captured)).resolves.toMatchObject({ id: 42 });
+
+    await authService.revokeSessions(42);
+
+    await expect(authService.getUserByToken(captured)).resolves.toBeNull();
+    const { token: renewed } = await login(wallet, await challengeFor(wallet));
+    await expect(authService.getUserByToken(renewed)).resolves.toMatchObject({ id: 42 });
+  });
+
+  it('keeps sessions opened before this feature valid until the first logout', async () => {
+    const legacy = jwt.sign({ userId: 42, walletAddress: '0xabc' }, JWT_SECRET);
+    await expect(authService.getUserByToken(legacy)).resolves.toMatchObject({ id: 42 });
+
+    await authService.revokeSessions(42);
+
+    await expect(authService.getUserByToken(legacy)).resolves.toBeNull();
   });
 });
 
@@ -378,6 +397,13 @@ describe('JWT issuance and validation', () => {
   it('returns null for a token signed with a different secret', () => {
     const forged = jwt.sign({ userId: 7, walletAddress: '0xabc' }, 'another-secret-entirely');
     expect(authService.verifyToken(forged)).toBeNull();
+  });
+
+  it('returns null for a token signed with another algorithm', () => {
+    const other = jwt.sign({ userId: 7, walletAddress: '0xabc' }, JWT_SECRET, {
+      algorithm: 'HS512',
+    });
+    expect(authService.verifyToken(other)).toBeNull();
   });
 
   it('returns null for an expired token', () => {

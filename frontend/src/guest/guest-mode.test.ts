@@ -125,6 +125,9 @@ describe('guest mode', () => {
     await expect(
       api.cert.getByHash.query({ hash: `0x${'ab'.repeat(32)}` }),
     ).rejects.toThrow('network reached');
+    await expect(api.auth.getNonce.mutate({ walletAddress: '0x' })).rejects.toThrow(
+      'network reached',
+    );
     await expect(
       api.auth.login.mutate({ walletAddress: '0x', message: '', signature: '0x' }),
     ).rejects.toThrow('network reached');

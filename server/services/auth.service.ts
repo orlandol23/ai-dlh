@@ -1,15 +1,17 @@
+import { randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { config } from '../utils/env.js';
 import { logger } from '../utils/logger.js';
-import { getErrorCode, getErrorMessage } from '../utils/errors.js';
 import { db } from '../db/index.js';
 import { users, authNonces, type User } from '../db/schema.js';
-import { eq, lt } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { web3Service } from './web3.service.js';
 
 export interface JWTPayload {
   userId: number;
   walletAddress: string;
+  /** Missing in tokens issued before sessions could be revoked; read as 0. */
+  tokenVersion?: number;
 }
 
 export interface AuthResult {
@@ -17,33 +19,32 @@ export interface AuthResult {
   user: User;
 }
 
-/**
- * Parsed login message produced by the frontend.
- * The shape is enforced strictly: any deviation is rejected.
- */
+/** The fields of a Sign-In with Ethereum message that the server checks. */
 interface ParsedLoginMessage {
   domain: string;
   address: string;
-  timestamp: number;
+  uri: string;
+  issuedAt: number;
   nonce: string;
 }
 
-// Exact grammar the frontend must produce. We parse defensively because
-// the signed payload is attacker-controlled. Timestamp is restricted to
-// exactly 13 digits (millisecond epoch, valid roughly 2001..2286) to
-// avoid silently accepting seconds-since-epoch which would always be
-// rejected as expired and confuse operators debugging logins.
+// The one EIP-4361 message the frontend builds (frontend/src/lib/wallet.ts),
+// not the whole EIP-4361 grammar: optional fields we never send are a reason
+// to reject, not something to parse. The payload is attacker-controlled.
 const LOGIN_MESSAGE_REGEX =
-  /^AI-DLH Authentication\nDomain: (?<domain>[^\n]+)\nAddress: (?<address>0x[a-fA-F0-9]{40})\nTimestamp: (?<timestamp>\d{13})\nNonce: (?<nonce>[A-Za-z0-9_-]{16,128})$/;
+  /^(?<domain>[^\s/]+) wants you to sign in with your Ethereum account:\n(?<address>0x[a-fA-F0-9]{40})\n\nSign in to AI-DLH\. This does not send a transaction and costs no gas\.\n\nURI: (?<uri>\S+)\nVersion: 1\nChain ID: 11155111\nNonce: (?<nonce>[a-zA-Z0-9]{16,128})\nIssued At: (?<issuedAt>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)$/;
 
 function parseLoginMessage(message: string): ParsedLoginMessage | null {
   const match = LOGIN_MESSAGE_REGEX.exec(message);
   if (!match || !match.groups) return null;
-  const { domain, address, timestamp, nonce } = match.groups;
-  const ts = parseInt(timestamp, 10);
-  if (!Number.isFinite(ts)) return null;
-  return { domain, address, timestamp: ts, nonce };
+  const { domain, address, uri, issuedAt, nonce } = match.groups;
+  const timestamp = Date.parse(issuedAt);
+  if (!Number.isFinite(timestamp)) return null;
+  return { domain, address, uri, issuedAt: timestamp, nonce };
 }
+
+/** Bytes of entropy in a login nonce. Hex, because EIP-4361 allows only letters and digits. */
+const NONCE_BYTES = 16;
 
 /**
  * Render a URL's host component with the default port for its scheme
@@ -60,6 +61,14 @@ function normalizeHostForProtocol(url: URL): string {
     : url.hostname.toLowerCase();
 }
 
+function isSameOrigin(uri: string, expected: URL): boolean {
+  try {
+    return new URL(uri).origin === expected.origin;
+  } catch {
+    return false;
+  }
+}
+
 export class AuthService {
   generateToken(payload: JWTPayload): string {
     return jwt.sign(payload, config.JWT_SECRET, {
@@ -69,7 +78,7 @@ export class AuthService {
 
   verifyToken(token: string): JWTPayload | null {
     try {
-      return jwt.verify(token, config.JWT_SECRET) as JWTPayload;
+      return jwt.verify(token, config.JWT_SECRET, { algorithms: ['HS256'] }) as JWTPayload;
     } catch (error) {
       // Stale/expired/invalid client tokens are normal traffic noise.
       // Only escalate when the failure looks like a server-side problem
@@ -88,17 +97,42 @@ export class AuthService {
     }
   }
 
+  /** The user a session token belongs to, or null if it is invalid or revoked. */
+  async getUserByToken(token: string): Promise<User | null> {
+    const payload = this.verifyToken(token);
+    if (!payload) return null;
+    const user = await this.getUserById(payload.userId);
+    return user && user.tokenVersion === (payload.tokenVersion ?? 0) ? user : null;
+  }
+
+  /** Ends every session of the user, on every device. */
+  async revokeSessions(userId: number): Promise<void> {
+    await db
+      .update(users)
+      .set({ tokenVersion: sql`${users.tokenVersion} + 1` })
+      .where(eq(users.id, userId));
+  }
+
+  /** Issues the single-use challenge a wallet has to sign to log in. */
+  async issueNonce(walletAddress: string): Promise<string> {
+    const nonce = randomBytes(NONCE_BYTES).toString('hex');
+    await db.insert(authNonces).values({ nonce, walletAddress: walletAddress.toLowerCase() });
+    return nonce;
+  }
+
   /**
    * Authenticate user with Web3 signature.
    *
    * Security properties enforced here:
-   *  - Strict message grammar (domain, address, timestamp, nonce).
+   *  - Strict message grammar: one fixed EIP-4361 message.
    *  - Signature recovered address must match declared address.
    *  - Declared address in the message must match the address used for lookup.
-   *  - Domain must match the server's expected origin (FRONTEND_URL host).
+   *  - Domain and URI must match the server's expected origin (FRONTEND_URL).
+   *    The wallet checks the same domain against the site that is asking, which
+   *    is what stops another site from collecting a signature for this one.
    *  - Timestamp must be within AUTH_MESSAGE_MAX_AGE_MS and not in the future.
-   *  - Nonce is consumed atomically via a unique DB constraint: a reused
-   *    (nonce, wallet) pair will fail the insert and the login is rejected.
+   *  - The nonce must be one this server issued to this wallet, recent and
+   *    unspent. One conditional UPDATE checks that and spends it.
    */
   async authenticateWithSignature(
     walletAddress: string,
@@ -140,14 +174,14 @@ export class AuthService {
       throw new Error('Malformed login message');
     }
 
-    if (actualDomain !== expectedDomain) {
-      logger.warn(`Domain mismatch: expected=${expectedDomain} got=${parsed.domain}`);
+    if (actualDomain !== expectedDomain || !isSameOrigin(parsed.uri, frontendUrl)) {
+      logger.warn(`Domain mismatch: expected=${expectedDomain} got=${parsed.domain} ${parsed.uri}`);
       throw new Error('Domain mismatch');
     }
 
     // Time window.
     const now = Date.now();
-    const age = now - parsed.timestamp;
+    const age = now - parsed.issuedAt;
     if (age > config.AUTH_MESSAGE_MAX_AGE_MS) {
       throw new Error('Message expired');
     }
@@ -156,34 +190,40 @@ export class AuthService {
       throw new Error('Message timestamp is in the future');
     }
 
-    // Consume the nonce and upsert the user atomically inside a single
-    // transaction. The unique index on (nonce, wallet) makes concurrent
-    // replays fail at the DB layer; wrapping the rest of the flow in the
-    // same transaction means a transient failure during user upsert
-    // rolls the nonce back, so the client can retry the same signed
-    // message instead of being permanently locked out.
+    // Spend the nonce and upsert the user in a single transaction, so a
+    // transient failure in the upsert gives the nonce back and the client can
+    // retry the same signed message.
     //
-    // Non-unique-violation DB failures are logged server-side and
-    // surfaced to the client as a generic message, because
-    // `auth.router.ts` forwards `error.message` verbatim via `TRPCError`
-    // — raw DB details must not reach the client.
+    // DB failures are logged server-side and surfaced to the client as a
+    // generic message, because `auth.router.ts` forwards `error.message`
+    // verbatim via `TRPCError` — raw DB details must not reach the client.
     const user = await db.transaction(async (tx) => {
+      let spent: Array<{ id: number }>;
       try {
-        await tx.insert(authNonces).values({
-          nonce: parsed.nonce,
-          walletAddress: normalizedWallet,
-        });
+        // Checking and spending in one statement: of two concurrent logins
+        // with the same signature, only one finds the row still unspent.
+        spent = await tx
+          .update(authNonces)
+          .set({ usedAt: new Date() })
+          .where(
+            and(
+              eq(authNonces.nonce, parsed.nonce),
+              eq(authNonces.walletAddress, normalizedWallet),
+              isNull(authNonces.usedAt),
+              gt(authNonces.issuedAt, new Date(now - config.AUTH_MESSAGE_MAX_AGE_MS))
+            )
+          )
+          .returning({ id: authNonces.id });
       } catch (error) {
-        // Postgres unique-violation: 23505
-        if (getErrorCode(error) === '23505' || /duplicate key|unique/i.test(getErrorMessage(error, ''))) {
-          logger.warn(`Nonce replay detected for ${normalizedWallet}`);
-          throw new Error('Nonce already used');
-        }
         logger.error('Failed to consume authentication nonce', {
           error,
           walletAddress: normalizedWallet,
         });
         throw new Error('Authentication failed');
+      }
+      if (spent.length === 0) {
+        logger.warn(`Unknown, expired or replayed nonce for ${normalizedWallet}`);
+        throw new Error('Login challenge expired or already used. Please try again.');
       }
 
       // Atomic upsert: two concurrent first-time logins for the same
@@ -192,17 +232,17 @@ export class AuthService {
       // users.wallet_address unique constraint. Using ON CONFLICT DO
       // UPDATE collapses that race into a single statement and always
       // returns a row — existing or freshly created.
-      const now = new Date();
+      const loginAt = new Date();
       try {
         const [upserted] = await tx
           .insert(users)
           .values({
             walletAddress: normalizedWallet,
-            lastLoginAt: now,
+            lastLoginAt: loginAt,
           })
           .onConflictDoUpdate({
             target: users.walletAddress,
-            set: { lastLoginAt: now },
+            set: { lastLoginAt: loginAt },
           })
           .returning();
         return upserted;
@@ -218,6 +258,7 @@ export class AuthService {
     const token = this.generateToken({
       userId: user.id,
       walletAddress: user.walletAddress,
+      tokenVersion: user.tokenVersion,
     });
 
     logger.info(`User authenticated: ${user.id}`);
@@ -236,16 +277,13 @@ export class AuthService {
   }
 
   /**
-   * Housekeeping: drop consumed nonces older than twice the max message
-   * age. The 2x grace window keeps a recently-used nonce around long
-   * enough that any in-flight retry of the same message still hits the
-   * unique-constraint check rather than silently being re-accepted after
-   * deletion. Safe to call concurrently; no-op if nothing to delete.
+   * Housekeeping: drop nonces older than twice the validity window, spent or
+   * not. They can no longer log anyone in. Safe to call concurrently.
    */
   async pruneExpiredNonces(): Promise<void> {
     const cutoff = new Date(Date.now() - config.AUTH_MESSAGE_MAX_AGE_MS * 2);
     try {
-      await db.delete(authNonces).where(lt(authNonces.usedAt, cutoff));
+      await db.delete(authNonces).where(lt(authNonces.issuedAt, cutoff));
     } catch (error) {
       logger.warn('Failed to prune expired nonces', error as Error);
     }

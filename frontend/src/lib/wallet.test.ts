@@ -4,13 +4,18 @@ import {
   buildLoginMessage,
   connectAndSign,
   findRpcErrorCode,
-  generateNonce,
   isRequestPending,
   isUserRejection,
 } from './wallet';
 
 const ADDRESS = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8' as const;
 const SIGNATURE = `0x${'ab'.repeat(65)}` as const;
+const ORIGIN = 'https://ai-dlh.example';
+const NONCE = '0123456789abcdef0123456789abcdef';
+const ISSUED_AT = new Date('2026-06-11T12:00:00.000Z');
+
+const signIn = (provider: EIP1193Provider, getNonce = async () => NONCE) =>
+  connectAndSign(provider, { origin: ORIGIN, getNonce, now: () => ISSUED_AT });
 
 /**
  * Minimal EIP-1193 provider: viem only needs `request`, so a recorded call
@@ -34,47 +39,32 @@ function fakeProvider(
 }
 
 describe('buildLoginMessage', () => {
-  it('emits the exact grammar the backend parses', () => {
+  it('emits the exact EIP-4361 message the server accepts', () => {
     expect(
-      buildLoginMessage({
-        address: ADDRESS,
-        domain: 'ai-dlh.example',
-        timestamp: 1_700_000_000_000,
-        nonce: 'abc-123',
-      }),
+      buildLoginMessage({ address: ADDRESS, origin: ORIGIN, issuedAt: ISSUED_AT, nonce: NONCE }),
     ).toBe(
-      'AI-DLH Authentication\n' +
-        'Domain: ai-dlh.example\n' +
-        `Address: ${ADDRESS}\n` +
-        'Timestamp: 1700000000000\n' +
-        'Nonce: abc-123',
+      'ai-dlh.example wants you to sign in with your Ethereum account:\n' +
+        `${ADDRESS}\n` +
+        '\n' +
+        'Sign in to AI-DLH. This does not send a transaction and costs no gas.\n' +
+        '\n' +
+        'URI: https://ai-dlh.example\n' +
+        'Version: 1\n' +
+        'Chain ID: 11155111\n' +
+        `Nonce: ${NONCE}\n` +
+        'Issued At: 2026-06-11T12:00:00.000Z',
     );
   });
 
-  it('keeps the five fields in order, one per line', () => {
-    const lines = buildLoginMessage({
+  it('keeps the port in the domain, as the browser and the wallet see it', () => {
+    const message = buildLoginMessage({
       address: ADDRESS,
-      domain: 'd',
-      timestamp: 1,
-      nonce: 'n',
-    }).split('\n');
+      origin: 'http://localhost:5173',
+      issuedAt: ISSUED_AT,
+      nonce: NONCE,
+    });
 
-    expect(lines).toHaveLength(5);
-    expect(lines[1].startsWith('Domain: ')).toBe(true);
-    expect(lines[2].startsWith('Address: ')).toBe(true);
-    expect(lines[3].startsWith('Timestamp: ')).toBe(true);
-    expect(lines[4].startsWith('Nonce: ')).toBe(true);
-  });
-});
-
-describe('generateNonce', () => {
-  it('is base64url, with no padding or wire-unsafe characters', () => {
-    expect(generateNonce()).toMatch(/^[A-Za-z0-9_-]+$/);
-  });
-
-  it('does not repeat across calls', () => {
-    const nonces = new Set(Array.from({ length: 50 }, generateNonce));
-    expect(nonces.size).toBe(50);
+    expect(message.startsWith('localhost:5173 wants you to sign in')).toBe(true);
   });
 });
 
@@ -82,16 +72,34 @@ describe('connectAndSign', () => {
   it('requests accounts, then signs, and returns all three fields', async () => {
     const { provider, calls } = fakeProvider();
 
-    const result = await connectAndSign(provider, {
-      domain: 'ai-dlh.example',
-      now: () => 1_700_000_000_000,
-    });
+    const result = await signIn(provider);
 
     expect(calls).toEqual(['eth_requestAccounts', 'personal_sign']);
     expect(result.address).toBe(ADDRESS);
     expect(result.signature).toBe(SIGNATURE);
-    expect(result.message).toContain(`Address: ${ADDRESS}`);
-    expect(result.message).toContain('Domain: ai-dlh.example');
+    expect(result.message).toContain(ADDRESS);
+    expect(result.message).toContain(`Nonce: ${NONCE}`);
+  });
+
+  it('asks the server for the nonce of the connected address, before signing', async () => {
+    const { provider, calls } = fakeProvider();
+    const getNonce = vi.fn(async () => {
+      expect(calls).toEqual(['eth_requestAccounts']);
+      return NONCE;
+    });
+
+    await signIn(provider, getNonce);
+
+    expect(getNonce).toHaveBeenCalledWith(ADDRESS);
+  });
+
+  it('does not open the signature prompt when the server gives no nonce', async () => {
+    const { provider, calls } = fakeProvider();
+
+    await expect(
+      signIn(provider, () => Promise.reject(new Error('server down'))),
+    ).rejects.toThrow('server down');
+    expect(calls).not.toContain('personal_sign');
   });
 
   it('signs the very message it returns, so the backend can verify it', async () => {
@@ -106,7 +114,7 @@ describe('connectAndSign', () => {
       },
     });
 
-    const result = await connectAndSign(provider, { domain: 'd', now: () => 1 });
+    const result = await signIn(provider);
 
     expect(signed).toHaveLength(1);
     expect(signed[0]).toBe(result.message);
@@ -115,9 +123,7 @@ describe('connectAndSign', () => {
   it('throws a clear error when the wallet returns no accounts', async () => {
     const { provider } = fakeProvider({ eth_requestAccounts: () => [] });
 
-    await expect(connectAndSign(provider, { domain: 'd' })).rejects.toThrow(
-      /no accounts/i,
-    );
+    await expect(signIn(provider)).rejects.toThrow(/no accounts/i);
   });
 
   it('does not sign when account access is rejected', async () => {
@@ -127,18 +133,8 @@ describe('connectAndSign', () => {
       },
     });
 
-    await expect(connectAndSign(provider, { domain: 'd' })).rejects.toThrow();
+    await expect(signIn(provider)).rejects.toThrow();
     expect(calls).not.toContain('personal_sign');
-  });
-
-  it('uses the injected clock so the timestamp is deterministic', async () => {
-    const now = vi.fn(() => 1_234_567_890);
-    const { provider } = fakeProvider();
-
-    const result = await connectAndSign(provider, { domain: 'd', now });
-
-    expect(now).toHaveBeenCalledOnce();
-    expect(result.message).toContain('Timestamp: 1234567890');
   });
 });
 

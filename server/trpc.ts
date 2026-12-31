@@ -57,43 +57,32 @@ const isAuthed = t.middleware(({ ctx, next }) => {
  */
 export const protectedProcedure = t.procedure.use(isAuthed);
 
-/**
- * Per-user rate limit middleware factory.
- *
- * Intended for expensive procedures (AI generation spends Gemini quota,
- * quiz submission can spend ETH from the server's custodial wallet).
- * Each call to this factory owns its own in-memory sliding window, so
- * limits are independent per procedure.
- *
- * Must be chained after authentication (e.g. `protectedProcedure.use(...)`)
- * since the window is keyed by user id; unauthenticated requests are
- * rejected defensively.
- */
-export function rateLimitByUser(options: {
+interface RateLimitOptions {
   /** Procedure name, used in logs (e.g. "ai.generateModule"). */
   name: string;
-  /** Max allowed calls per user within the window. */
+  /** Max allowed calls per caller within the window. */
   max: number;
   /** Window size in milliseconds. */
   windowMs: number;
-}) {
+}
+
+/**
+ * Each call to this factory owns its own in-memory sliding window, so limits
+ * are independent per procedure. `callerKey` says whose window a call counts
+ * against, and may throw to refuse a caller it cannot identify.
+ */
+function rateLimit(options: RateLimitOptions, callerKey: (ctx: Context) => string) {
   const limiter = new SlidingWindowRateLimiter({
     windowMs: options.windowMs,
     max: options.max,
   });
 
   return t.middleware(({ ctx, next }) => {
-    if (!ctx.user) {
-      throw new TRPCError({
-        code: 'UNAUTHORIZED',
-        message: 'You must be logged in to access this resource',
-      });
-    }
-
-    const result = limiter.consume(String(ctx.user.id));
+    const caller = callerKey(ctx);
+    const result = limiter.consume(caller);
     if (!result.allowed) {
       logger.warn(
-        `Rate limit exceeded on ${options.name} (user=${ctx.user.id}, limit=${options.max}/${options.windowMs}ms)`
+        `Rate limit exceeded on ${options.name} (${caller}, limit=${options.max}/${options.windowMs}ms)`
       );
       throw new TRPCError({
         code: 'TOO_MANY_REQUESTS',
@@ -103,6 +92,30 @@ export function rateLimitByUser(options: {
 
     return next();
   });
+}
+
+/**
+ * Per-user limit for expensive procedures (AI generation spends provider
+ * quota, quiz submission can spend ETH from the server's custodial wallet).
+ *
+ * Must be chained after authentication (e.g. `protectedProcedure.use(...)`);
+ * unauthenticated requests are rejected defensively.
+ */
+export function rateLimitByUser(options: RateLimitOptions) {
+  return rateLimit(options, (ctx) => {
+    if (!ctx.user) {
+      throw new TRPCError({
+        code: 'UNAUTHORIZED',
+        message: 'You must be logged in to access this resource',
+      });
+    }
+    return `user=${ctx.user.id}`;
+  });
+}
+
+/** Per-IP limit for procedures that anyone can call without a session. */
+export function rateLimitByIp(options: RateLimitOptions) {
+  return rateLimit(options, (ctx) => `ip=${ctx.req.ip}`);
 }
 
 /**

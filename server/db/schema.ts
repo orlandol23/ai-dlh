@@ -18,6 +18,9 @@ export const users = pgTable('users', {
   // until the user takes the quiz. Conditions AI module generation
   // (see services/prompt-builder.ts). Fase 1 da fusão aprendaMais.
   learningStyle: varchar('learning_style', { length: 20 }),
+  // Copied into every session token and compared on every request. Raising it
+  // ends all of the user's sessions at once (see auth.logout).
+  tokenVersion: integer('token_version').notNull().default(0),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   lastLoginAt: timestamp('last_login_at'),
 }, (table) => {
@@ -155,18 +158,22 @@ export const progressRecords = pgTable('progress_records', {
 });
 
 /**
- * Auth nonces - prevents replay of Web3 signature messages.
- * Each nonce can only be consumed once within its validity window.
+ * Login challenges issued by `auth.getNonce`, each one for a single wallet.
+ *
+ * `used_at` is null until a login spends the nonce. A login is accepted only if
+ * it finds a row that is unspent and recent, so a signature can be used once
+ * and only for a challenge this server issued.
  */
 export const authNonces = pgTable('auth_nonces', {
   id: serial('id').primaryKey(),
   nonce: varchar('nonce', { length: 128 }).notNull(),
   walletAddress: varchar('wallet_address', { length: 42 }).notNull(),
-  usedAt: timestamp('used_at').defaultNow().notNull(),
+  issuedAt: timestamp('issued_at').defaultNow().notNull(),
+  usedAt: timestamp('used_at'),
 }, (table) => {
   return {
     nonceWalletUnique: uniqueIndex('auth_nonces_nonce_wallet_idx').on(table.nonce, table.walletAddress),
-    usedAtIdx: index('auth_nonces_used_at_idx').on(table.usedAt),
+    issuedAtIdx: index('auth_nonces_issued_at_idx').on(table.issuedAt),
   };
 });
 

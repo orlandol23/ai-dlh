@@ -158,7 +158,7 @@ jobs:
     name: End-to-End
     runs-on: ubuntu-latest
     env:
-      DAILY_LIMIT_AI_CALLS: 3 # small enough for a test to reach
+      DAILY_LIMIT_AI_CALLS: 8 # one more than the other tests use
 
     steps:
       - uses: actions/checkout@v4

@@ -5,8 +5,8 @@ import { createWallet, installWallet } from './support/wallet';
 const limit = Number(process.env.DAILY_LIMIT_AI_CALLS);
 
 test.skip(
-  !limit || limit > 5,
-  'Start the stack and this test with the same DAILY_LIMIT_AI_CALLS, from 1 to 5',
+  !limit || limit > 10,
+  'Start the stack and this test with the same DAILY_LIMIT_AI_CALLS, 8 to 10',
 );
 
 test('past the daily limit, the user is told when it reopens', async ({ page }) => {

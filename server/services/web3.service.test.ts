@@ -403,6 +403,15 @@ describe('Web3Service.recoverCompletion', () => {
     expect(mocks.provider.broadcastTransaction).not.toHaveBeenCalled();
   });
 
+  it('never offers the nonce it just saw mined, even if the node still reports it', async () => {
+    mocks.provider.getTransactionReceipt.mockResolvedValue(minedReceipt('0xaaa'));
+    mocks.provider.getTransactionCount.mockResolvedValue(42); // a cached or lagging answer
+
+    await service.recoverCompletion(journalFor(['0xaaa']), 1_000); // mines on nonce 42
+
+    expect(await service.nextNonce()).toBe(43);
+  });
+
   it('is permanently failed when the journaled transaction reverted on-chain', async () => {
     mocks.provider.getTransactionReceipt.mockResolvedValue(minedReceipt('0xaaa', 0));
 

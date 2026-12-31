@@ -59,16 +59,16 @@ Run each workspace directly — the root `npm test` covers only contracts and
 backend:
 
 ```bash
-cd server    && npx vitest run   # 224 tests, 19 files
+cd server    && npx vitest run   # 226 tests, 19 files
 cd frontend  && npx vitest run   # 120 tests, 15 files
 cd contracts && npx hardhat test #  23 tests
 ```
 
-Total: 367 tests. Keep the counts in `README.md` in sync when tests are added.
+Total: 369 tests. Keep the counts in `README.md` in sync when tests are added.
 
 End-to-end tests live in `e2e/` and need the Docker stack
-(`DAILY_LIMIT_AI_CALLS=3 docker compose up --build --wait`, then
-`DAILY_LIMIT_AI_CALLS=3 npm run test:e2e`). They are not part of the count.
+(`DAILY_LIMIT_AI_CALLS=8 docker compose up --build --wait`, then
+`DAILY_LIMIT_AI_CALLS=8 npm run test:e2e`). They are not part of the count.
 
 ## Lint and build
 

@@ -82,6 +82,27 @@ export class NonRetryableBlockchainError extends Error {
   }
 }
 
+/**
+ * None of the journaled transactions mined and their nonce is spent, so none
+ * of them ever will. Whether sending again is safe depends on who spent it,
+ * which only the queue can look up.
+ */
+export class NonceTakenError extends NonRetryableBlockchainError {
+  constructor(
+    readonly nonce: number,
+    hashes: string[],
+    walletAddress: string
+  ) {
+    super(
+      `Nonce ${nonce} was consumed by a transaction that is not in ` +
+        `the journal (${hashes.join(', ') || 'no hashes'}) — refusing ` +
+        `to resend. Manual check of wallet ${walletAddress} required ` +
+        `before this record can be retried.`
+    );
+    this.name = 'NonceTakenError';
+  }
+}
+
 /** Percentage applied to the original fees when replacing a stuck tx. */
 const FEE_BUMP_PERCENT = 125n;
 
@@ -101,6 +122,7 @@ export class Web3Service {
   private provider: ethers.JsonRpcProvider;
   private wallet: ethers.Wallet;
   private contract: ethers.Contract;
+  private lastMinedNonce = -1;
 
   constructor() {
     // Initialize provider
@@ -137,12 +159,17 @@ export class Web3Service {
    * Read with `pending`, so a transaction already in the mempool is counted
    * and two sends in a row do not collide on one nonce.
    *
+   * The answer can be out of date: ethers reuses a reply for 250 ms, and a
+   * node behind a load balancer may lag. So it never goes below the nonce
+   * after the last one seen mined, which is spent for certain.
+   *
    * Exists so the caller can fix the nonce before signing, which is what
    * lets the signature, the journal and the broadcast all describe one
    * transaction.
    */
   async nextNonce(): Promise<number> {
-    return this.provider.getTransactionCount(this.wallet.address, 'pending');
+    const reported = await this.provider.getTransactionCount(this.wallet.address, 'pending');
+    return Math.max(reported, this.lastMinedNonce + 1);
   }
 
   /**
@@ -288,7 +315,7 @@ export class Web3Service {
         throw new Error('Transaction not confirmed in time (will be retried)');
       }
 
-      return this.toBlockchainReceipt(receipt);
+      return this.settled(receipt, sent.nonce);
     } catch (error) {
       throw this.toDomainError(error);
     }
@@ -308,8 +335,9 @@ export class Web3Service {
    *    confirmed, status 0 → permanent failure (the same call reverts
    *    again).
    * 2. No receipt anywhere, but the account nonce has moved past ours →
-   *    something we did not journal consumed the nonce. Refuse to send;
-   *    an operator has to look at the wallet.
+   *    something this record did not journal consumed the nonce. Throw
+   *    NonceTakenError; the queue sends again only if another of its own
+   *    records spent it, and otherwise an operator has to look at the wallet.
    * 3. Otherwise the transaction is still pending (or was dropped):
    *    re-broadcast the same calldata on the same nonce with bumped fees,
    *    which either replaces it or takes over the slot it vacated.
@@ -345,7 +373,7 @@ export class Web3Service {
         if (!receipt) continue;
         if (receipt.status === 1) {
           logger.info(`Recovered mined transaction ${hash} for nonce ${journal.nonce}`);
-          return this.toBlockchainReceipt(receipt);
+          return this.settled(receipt, journal.nonce);
         }
         // Mined and reverted: resending the identical call is pointless.
         throw new NonRetryableBlockchainError(`Contract reverted on-chain: ${hash}`);
@@ -360,12 +388,7 @@ export class Web3Service {
         'latest'
       );
       if (minedNonces > journal.nonce) {
-        throw new NonRetryableBlockchainError(
-          `Nonce ${journal.nonce} was consumed by a transaction that is not in ` +
-            `the journal (${journal.hashes.join(', ') || 'no hashes'}) — refusing ` +
-            `to resend. Manual check of wallet ${this.wallet.address} required ` +
-            `before this record can be retried.`
-        );
+        throw new NonceTakenError(journal.nonce, journal.hashes, this.wallet.address);
       }
 
       // 3. Still pending or dropped: take over the nonce with the same
@@ -377,7 +400,7 @@ export class Web3Service {
         throw new Error('Transaction not confirmed in time (will be retried)');
       }
 
-      return this.toBlockchainReceipt(receipt);
+      return this.settled(receipt, journal.nonce);
     } catch (error) {
       throw this.toDomainError(error);
     }
@@ -411,6 +434,11 @@ export class Web3Service {
   }
 
   /** Shape an ethers receipt for the queue, rejecting reverted ones. */
+  private settled(receipt: ethers.TransactionReceipt, nonce: number): BlockchainReceipt {
+    this.lastMinedNonce = Math.max(this.lastMinedNonce, nonce);
+    return this.toBlockchainReceipt(receipt);
+  }
+
   private toBlockchainReceipt(receipt: ethers.TransactionReceipt): BlockchainReceipt {
     if (receipt.status === 0) {
       // `tx.wait()` raises CALL_EXCEPTION for this, but receipts read

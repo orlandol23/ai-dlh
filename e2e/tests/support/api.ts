@@ -55,3 +55,10 @@ export async function signIn(): Promise<string> {
 export function generateModule(token: string): Promise<ApiResponse<{ id: number }>> {
   return callApi('ai.generateModule', { topic: 'Idempotency', level: 'beginner' }, token);
 }
+
+export async function getOnChainRecords(token: string): Promise<number> {
+  const response = await fetch(`${API_URL}/progress.getStatistics`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  return (await response.json()).result.data.json.onChainRecords;
+}

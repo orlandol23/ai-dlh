@@ -164,6 +164,8 @@
     "unexpectedResponse": "モジュール生成で予期しない応答",
     "unexpectedResponseDesc": "モジュールは作成されましたが、自動で開けませんでした。",
     "generationError": "モジュール生成エラー",
+    "dailyLimit": "本日の上限に達しました",
+    "dailyLimitDesc": "{{time}}以降に新しいモジュールを生成できます。既存のモジュールは引き続き利用できます。",
     "topicTooShort": "トピックが短すぎます",
     "topicTooShortDesc": "トピックは3文字以上必要です。"
   }

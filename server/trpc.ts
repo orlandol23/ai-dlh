@@ -4,6 +4,7 @@ import superjson from 'superjson';
 import { ZodError } from 'zod';
 import { SlidingWindowRateLimiter } from './utils/rate-limit.js';
 import { logger } from './utils/logger.js';
+import { DailyLimitReachedError } from './services/daily-limit-error.js';
 
 // Initialize tRPC with context
 const t = initTRPC.context<Context>().create({
@@ -16,6 +17,12 @@ const t = initTRPC.context<Context>().create({
         zodError:
           error.cause instanceof ZodError
             ? error.cause.flatten()
+            : null,
+        // Tells "come back tomorrow" apart from the per-user hourly limit,
+        // which shares the TOO_MANY_REQUESTS code.
+        dailyLimitResetsAt:
+          error.cause instanceof DailyLimitReachedError
+            ? error.cause.resetsAt.toISOString()
             : null,
       },
     };

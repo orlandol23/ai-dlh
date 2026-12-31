@@ -24,6 +24,7 @@
     "failedTitle": "Abaixo do limite de 70%.",
     "failedDescription": "Sua pontuação foi salva.",
     "queuedLine": "Aprovado. Registro na fila.",
+    "postponedNote": "O limite diário de registros foi atingido. Seu resultado está salvo e será registrado depois de {{time}}.",
     "notRecordedLine": "Aprovado. Esta tentativa não foi registrada na blockchain.",
     "retryScheduledLine": "Aprovado. Uma nova tentativa de registro foi agendada.",
     "onChainBadge": "ON-CHAIN",

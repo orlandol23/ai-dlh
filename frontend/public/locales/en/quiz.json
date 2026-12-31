@@ -24,6 +24,7 @@
     "failedTitle": "Below the 70% threshold.",
     "failedDescription": "Your score was saved.",
     "queuedLine": "Passed. Registration is queued.",
+    "postponedNote": "The daily limit of registrations was reached. Your result is saved and will be recorded after {{time}}.",
     "notRecordedLine": "Passed. This attempt was not recorded on-chain.",
     "retryScheduledLine": "Passed. A registration retry is scheduled.",
     "onChainBadge": "ON-CHAIN",

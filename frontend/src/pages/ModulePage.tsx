@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/atoms/Skeleton';
 import { toast } from '@/components/molecules/Toaster';
 import { useAuth } from '@/hooks/useAuth';
 import { trpc, type RouterOutputs } from '@/lib/trpc';
+import { useFormatDate } from '@/lib/intl';
 import { buildQuizReview } from '@/lib/quiz-review';
 import { ModuleContextRow } from '@/components/module/ModuleContextRow';
 import { ModuleDesk } from '@/components/module/ModuleDesk';
@@ -15,6 +16,7 @@ import { QuizView } from '@/components/module/QuizView';
 import { ResultView } from '@/components/module/ResultView';
 import { resolveModuleEvidence } from '@/components/module/module-evidence';
 import {
+  postponedUntil,
   resolveRegistrationState,
   type RegistrationState,
 } from '@/components/dashboard/registration-states';
@@ -63,6 +65,7 @@ export const ModulePage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { t } = useTranslation(['module', 'quiz', 'common', 'dashboard', 'guest']);
+  const formatDate = useFormatDate();
   const moduleId = parseInt(id || '0');
   const { user, isGuest } = useAuth();
 
@@ -92,8 +95,12 @@ export const ModulePage = () => {
   const { data: progress } = trpc.progress.getModuleProgress.useQuery(
     { moduleId },
     {
+      // A record held back by the daily limit will not move for hours, and
+      // every poll keeps a scale-to-zero database awake.
       refetchInterval: (data) =>
-        data && CHAIN_IN_PROGRESS.includes(data.blockchainStatus) ? 5000 : false,
+        data && CHAIN_IN_PROGRESS.includes(data.blockchainStatus) && !postponedUntil(data)
+          ? 5000
+          : false,
     }
   );
 
@@ -334,6 +341,12 @@ export const ModulePage = () => {
     noAttempt: t('guest:notStarted'),
     notRecorded: t('guest:withWallet'),
   };
+  const registersAt = postponedUntil(progress);
+  const postponedNote = registersAt
+    ? t('quiz:results.postponedNote', {
+        time: formatDate(registersAt, { dateStyle: 'short', timeStyle: 'short' }),
+      })
+    : undefined;
   // VARK profile influence — read from the already-authenticated user; no
   // new query or payload.
   const learningStyleName = user?.learningStyle
@@ -394,7 +407,16 @@ export const ModulePage = () => {
             reviewItems={reviewItems}
             registrationState={resultRegistration}
             transactionHash={confirmedTxHash}
-            registrationNote={isGuest && <GuestResultNote />}
+            registrationNote={
+              isGuest ? (
+                <GuestResultNote />
+              ) : (
+                submittedRecord &&
+                postponedNote && (
+                  <p className="mt-2 text-sm text-muted-foreground">{postponedNote}</p>
+                )
+              )
+            }
             canRetry={resultRegistration === 'failedNeedsAttention'}
             retryDisabled={retryMutation.isLoading || !submittedRecord}
             onRetry={() => {
@@ -416,7 +438,7 @@ export const ModulePage = () => {
                 evidence={evidence}
                 transactionHash={progress?.transactionHash ?? null}
                 learningStyleName={learningStyleName}
-                hint={isGuest ? guestHints[evidence.state] : undefined}
+                hint={isGuest ? guestHints[evidence.state] : postponedNote}
                 onRetry={
                   evidence.state === 'failedNeedsAttention' && progress
                     ? () => retryMutation.mutate({ recordId: progress.id })

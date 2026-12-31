@@ -164,6 +164,8 @@
     "unexpectedResponse": "استجابة غير متوقعة عند توليد الوحدة",
     "unexpectedResponseDesc": "تم إنشاء الوحدة، لكن تعذّر فتحها تلقائيًا.",
     "generationError": "خطأ في توليد الوحدة",
+    "dailyLimit": "تم بلوغ الحد اليومي",
+    "dailyLimitDesc": "يمكنك إنشاء وحدات جديدة بعد {{time}}. وحداتك الحالية ما زالت تعمل.",
     "topicTooShort": "الموضوع قصير جدًا",
     "topicTooShortDesc": "يجب أن يحتوي الموضوع على 3 أحرف على الأقل."
   }

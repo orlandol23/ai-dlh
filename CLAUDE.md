@@ -59,12 +59,12 @@ Run each workspace directly — the root `npm test` covers only contracts and
 backend:
 
 ```bash
-cd server    && npx vitest run   # 195 tests, 15 files
-cd frontend  && npx vitest run   # 112 tests, 13 files
+cd server    && npx vitest run   # 205 tests, 16 files
+cd frontend  && npx vitest run   # 114 tests, 13 files
 cd contracts && npx hardhat test #  23 tests
 ```
 
-Total: 330 tests. Keep the counts in `README.md` in sync when tests are added.
+Total: 342 tests. Keep the counts in `README.md` in sync when tests are added.
 
 ## Lint and build
 
@@ -127,6 +127,13 @@ lint step), on every push and pull request.
   parse, and must keep splitting it on the account nonce: equal means nothing
   was sent, past means the record parks for a human. Never resend on a fresh
   nonce there.
+- Everything that costs money takes a unit from the daily allowance right before
+  it happens: `spendDailyAllowance` in `services/daily-budget.service.ts`. A new
+  paid call needs its own unit, and a retry or fallback is another call. The
+  queue spends after signing and before journaling, only for a fresh nonce:
+  recovery and fee bumps must stay exempt. See ADR-0008.
+- Migrations are checked against `db/schema.ts` in CI. After changing the
+  schema, run `npm run db:generate` in `server/` and commit the result.
 - Guest mode (`frontend/src/guest/`) answers tRPC calls in the browser. A new
   procedure is refused there until `procedures.ts` answers it; never add one
   that spends money to `PUBLIC_PROCEDURES`. Grading mirrors

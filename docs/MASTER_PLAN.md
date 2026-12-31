@@ -26,7 +26,9 @@ _Updated: 2026-09-07_
 | Audit 2026-09, block 1: logger cannot crash the caller or leak a key; Slither gate real; CI read-only token | ✅ | [#37](https://github.com/orlandol23/ai-dlh/pull/37) |
 | Audit 2026-09, block 2: fenced queue transitions, sign → journal → broadcast, lock as a DB-enforced pair | 🔄 open | [#38](https://github.com/orlandol23/ai-dlh/pull/38) |
 | Outside the plan: guest mode at `/demo`, no wallet and no server ([ADR-0007](./adr/0007-guest-mode-in-the-browser.md)) | ✅ | [#41](https://github.com/orlandol23/ai-dlh/pull/41) |
-| Phase 0b: hardening before Phase 1 (see "Plan review, 2026-09-07") | ⬜ | none |
+| Outside the plan: guest-mode details, CI on stacked pull requests | 🔄 open | [#42](https://github.com/orlandol23/ai-dlh/pull/42) |
+| Phase 0b.4, first half: daily limits for AI calls and gas ([ADR-0008](./adr/0008-daily-spending-limits.md)) | 🔄 open | [#43](https://github.com/orlandol23/ai-dlh/pull/43) |
+| Rest of Phase 0b: hardening before Phase 1 (see "Plan review, 2026-09-07") | ⬜ | none |
 | Phase 1: A1–A7 | ⬜ | none |
 | Phase 2: B1–B7 | ⬜ | none |
 | Phase 3: C2–C8 | ⬜ | none |

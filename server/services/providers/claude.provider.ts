@@ -10,7 +10,9 @@ export class ClaudeProvider implements AIProvider {
   private client: Anthropic;
 
   constructor(apiKey: string) {
-    this.client = new Anthropic({ apiKey });
+    // The SDK retries twice by default. One unit of the daily allowance is one
+    // request, and a failure already falls back to another provider.
+    this.client = new Anthropic({ apiKey, maxRetries: 0 });
   }
 
   async generateModule(input: GenerateModuleInput): Promise<ModuleContent> {

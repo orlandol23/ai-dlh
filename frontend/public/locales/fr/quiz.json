@@ -20,6 +20,7 @@
     "outcomeEyebrow": "Résultat",
     "registrationEyebrow": "Enregistrement",
     "queuedLine": "Réussite. L'enregistrement est en file d'attente.",
+    "postponedNote": "La limite quotidienne d'enregistrements est atteinte. Votre résultat est sauvegardé et sera enregistré après {{time}}.",
     "notRecordedLine": "Réussite. Cette tentative n'a pas été enregistrée sur la blockchain.",
     "retryScheduledLine": "Réussite. Un nouvel essai d'enregistrement est programmé.",
     "passedTitle": "🎉 Félicitations ! Quiz validé !",

@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   broadcastCompletion: vi.fn(),
   waitForCompletion: vi.fn(),
   recoverCompletion: vi.fn(),
+  spendDailyAllowance: vi.fn(),
 }));
 
 vi.mock('../utils/env.js', () => ({
@@ -76,6 +77,10 @@ vi.mock('../db/index.js', () => ({
   },
 }));
 
+vi.mock('./daily-budget.service.js', () => ({
+  spendDailyAllowance: mocks.spendDailyAllowance,
+}));
+
 // web3.service instantiates a provider/wallet at import time, so the whole
 // module is replaced. NonRetryableBlockchainError must come from the mock
 // too — the queue service `instanceof`-checks against the class it imports.
@@ -103,6 +108,7 @@ import {
   backoffForAttempt,
   RETRY_BACKOFF_MS,
 } from './blockchain-queue.service.js';
+import { DailyLimitReachedError } from './daily-limit-error.js';
 import { NonRetryableBlockchainError } from './web3.service.js';
 
 function makeCandidate(overrides: Partial<Record<string, unknown>> = {}) {
@@ -957,6 +963,76 @@ describe('BlockchainQueueService idle scheduling', () => {
     service.start();
 
     expect(service.currentIntervalMs).toBe(BASE);
+  });
+});
+
+describe('BlockchainQueueService daily limit of transactions', () => {
+  const RESETS_AT = new Date('2026-06-12T00:00:00Z');
+  let service: BlockchainQueueService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.setCalls.length = 0;
+    mocks.refusedWrites.length = 0;
+    mocks.returningQueue.length = 0;
+    mocks.transitionResult = [{ id: 1 }];
+    mocks.spendDailyAllowance.mockRejectedValue(
+      new DailyLimitReachedError('onchain_tx', RESETS_AT)
+    );
+    service = new BlockchainQueueService();
+  });
+
+  // clearAllMocks keeps implementations, and the suites below need to send.
+  afterEach(() => {
+    mocks.spendDailyAllowance.mockReset();
+  });
+
+  it('postpones the record without broadcasting once the limit is spent', async () => {
+    const candidate = makeCandidate({ blockchainAttempts: 2 });
+    mocks.findMany.mockResolvedValue([candidate]);
+    mocks.returningQueue.push(claimedRow(candidate, 3)); // the last attempt allowed
+    mockSuccessfulSend();
+
+    await service.processOnce();
+
+    expect(mocks.broadcastCompletion).not.toHaveBeenCalled();
+    expect(journalWrites()).toHaveLength(0);
+    // Back in the queue with the attempt returned: no transaction was sent, so
+    // waiting for tomorrow must not count towards failed_permanent.
+    expect(finalWrite()).toMatchObject({
+      blockchainStatus: 'pending',
+      blockchainAttempts: 2,
+      blockchainNextAttemptAt: RESETS_AT,
+      blockchainLockedAt: null,
+      blockchainLockToken: null,
+    });
+  });
+
+  it('still recovers a transaction that is already in flight', async () => {
+    const candidate = makeCandidate({
+      blockchainNonce: 42,
+      blockchainSentHashes: '["0xaaa"]',
+    });
+    mocks.findMany.mockResolvedValue([candidate]);
+    mocks.returningQueue.push(claimedRow(candidate, 2));
+    mocks.recoverCompletion.mockResolvedValue(receipt('0xaaa'));
+
+    await service.processOnce();
+
+    expect(mocks.spendDailyAllowance).not.toHaveBeenCalled();
+    expect(finalWrite()).toMatchObject({ blockchainStatus: 'confirmed' });
+  });
+
+  it('spends nothing when the transaction could not even be signed', async () => {
+    const candidate = makeCandidate();
+    mocks.findMany.mockResolvedValue([candidate]);
+    mocks.returningQueue.push(claimedRow(candidate, 1));
+    mocks.prepareCompletion.mockRejectedValue(new Error('RPC down'));
+
+    await service.processOnce();
+
+    expect(mocks.spendDailyAllowance).not.toHaveBeenCalled();
+    expect(finalWrite()).toMatchObject({ blockchainStatus: 'failed' });
   });
 });
 

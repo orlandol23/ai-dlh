@@ -99,6 +99,15 @@ documented inline in `server/utils/env.ts` and mirrored in `.env.example`;
 only override them if you have a specific reason to (see Rollback notes
 below for the queue knobs).
 
+Two more are worth a decision before going live, because they are the ceiling
+of what a day can cost ([ADR-0008](./adr/0008-daily-spending-limits.md)). Both
+reset at 00:00 UTC, and `0` stops the spending without a code change:
+
+| Variable | Default | One unit is |
+| --- | --- | --- |
+| `DAILY_LIMIT_AI_CALLS` | `50` | one request to an AI provider |
+| `DAILY_LIMIT_ONCHAIN_TX` | `20` | one transaction from the custodial wallet |
+
 Optional providers/observability: `ANTHROPIC_API_KEY`, `DASHSCOPE_API_KEY`,
 `SENTRY_DSN` — unset means that provider or Sentry is a no-op, not an error.
 

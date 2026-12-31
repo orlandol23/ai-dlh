@@ -1,6 +1,7 @@
 import { config } from '../../utils/env.js';
 import { logger } from '../../utils/logger.js';
 import { getErrorCode, getErrorMessage } from '../../utils/errors.js';
+import { spendDailyAllowance } from '../daily-budget.service.js';
 import type { ModuleContent } from '../ai.service.js';
 import { GeminiProvider } from './gemini.provider.js';
 import { ClaudeProvider } from './claude.provider.js';
@@ -59,6 +60,9 @@ export class ProviderRouter {
     ctx: RouterContext,
   ): Promise<{ result: ModuleContent; providerUsed: ProviderName }> {
     const primary = this.pickPrimary(ctx);
+    // Outside the try: a spent allowance is not a provider failure, and must
+    // not send the request to the fallback.
+    await spendDailyAllowance('ai_call');
     try {
       const result = await primary.generateModule(input);
       return { result, providerUsed: primary.name };
@@ -72,6 +76,7 @@ export class ProviderRouter {
       });
       const fallback = this.pickFallback(ctx, primary);
       if (!fallback) throw err;
+      await spendDailyAllowance('ai_call'); // a second paid request
       const result = await fallback.generateModule(input);
       return { result, providerUsed: fallback.name };
     }

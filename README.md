@@ -11,7 +11,7 @@ A full-stack Web3 learning platform: generative AI builds a study module on dema
 ![React](https://img.shields.io/badge/React-18-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6)
 ![tRPC](https://img.shields.io/badge/tRPC-10-398CCB)
-![Tests](https://img.shields.io/badge/tests-330%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-342%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 > ### 🔗 The fastest way to inspect this project
@@ -162,6 +162,16 @@ Content generation is not tied to a single vendor. A router picks the provider a
 
 The response shape is validated with Zod regardless of provider, and the module records which provider actually served it. Prompts are assembled by a shared builder that injects the learner's VARK profile (visual, auditory, reading, kinesthetic), so the same topic is explained differently depending on the learner.
 
+### Spending limits: the bill has a ceiling
+
+Per-user limits do not bound the total, because a wallet is free to create. So the whole deployment also has a daily allowance for each thing that costs money: 50 AI requests and 20 transactions by default, both configurable, with 0 as a kill switch.
+
+- **Counted before paying, atomically.** One `INSERT ... ON CONFLICT DO UPDATE ... WHERE used < limit RETURNING` checks and increments together, so two requests can never both take the last unit. It lives in Postgres, so a restart does not hand out a second allowance.
+- **Every paid request counts.** A fallback to another provider takes a second unit, and SDK retries are off.
+- **Clear answers at the limit.** Generation returns 429 with the reset time. A certificate waits in the queue until the next day instead of failing, and a transaction already in flight is always allowed to finish.
+
+The reasoning is in [ADR-0008](docs/adr/0008-daily-spending-limits.md).
+
 ### Quiz integrity: graded server-side, in three layers
 
 The answer key of a generated module never reaches the browser:
@@ -233,11 +243,11 @@ To look at the interface only, run `npm run dev:frontend` and open `/demo`: gues
 
 ## Tests
 
-330 tests pass across the three workspaces. Run each one directly:
+342 tests pass across the three workspaces. Run each one directly:
 
 ```bash
-cd server    && npx vitest run     # 195 tests, 15 files
-cd frontend  && npx vitest run     # 112 tests, 13 files
+cd server    && npx vitest run     # 205 tests, 16 files
+cd frontend  && npx vitest run     # 114 tests, 13 files
 cd contracts && npx hardhat test   #  23 tests
 ```
 
@@ -272,7 +282,7 @@ Stated explicitly, because a portfolio that hides its edges is not worth reading
 - **The frontend and the API are deployed separately.** The frontend runs on Vercel, the backend on Railway, and the contract lives on Sepolia. The frontend reaches the API through `VITE_API_URL`, which is baked in at build time, so a frontend redeploy is required whenever the API URL changes.
 - **The contract writes custodially.** Completions are recorded under the backend wallet's address, not the learner's, so a per-user on-chain read would return empty. The UI reads queue status and the transaction hash from Postgres instead. Per-user on-chain reads will only make sense once the ERC-5192 redesign puts records under the learner's own wallet.
 - **Guest mode does not exercise the backend.** It shows the interface with recorded lessons in English and Portuguese; the AI generation, the server-side grading and the on-chain queue only run in a wallet session.
-- **Rate limiting is in-memory.** It is per-instance and resets on redeploy. That is a deliberate trade-off for a single-instance deployment and needs Redis before scaling horizontally.
+- **Per-user rate limiting is in-memory.** The daily spending limits are in Postgres, but the hourly limits per user are not: that counter is per-instance and resets on redeploy. That is a deliberate trade-off for a single-instance deployment and needs Redis before scaling horizontally.
 - **The database is a free-tier serverless Postgres with a monthly compute allowance.** When it is exhausted the database refuses connections until the allowance resets, and the API is down for the remainder of the month. The queue worker is event-driven precisely so an idle deployment wakes the database only a handful of times a day (the safety-net poll); the allowance is a free-tier constraint, not an architectural one. Two operational corollaries: point uptime monitors at `/healthz` (no I/O), never at `/health`, whose database probe would keep the compute awake around the clock; and treat any unexplained allowance burn as "something is waking the database" — the provider's monitoring dashboard shows compute-active periods, which reveal the wakeup cadence and therefore the culprit.
 - **Translations are partly machine-generated.** English and Brazilian Portuguese are human-written; Spanish, French, Japanese and Arabic are machine-translated and flagged in the source as pending human review.
 - **No end-to-end tests.** The test suite is unit-level, and router tests mock the database. E2E coverage is planned, not present, and is tracked in the roadmap below.

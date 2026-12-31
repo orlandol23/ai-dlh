@@ -116,3 +116,18 @@ export function resolveRegistrationState(
       return 'registering';
   }
 }
+
+/**
+ * When a queued record will be registered, if the server postponed it because
+ * the daily limit of transactions was reached. Null for every other record.
+ *
+ * Only that limit parks a `pending` record: one that waits for a retry after
+ * an error is `failed`.
+ */
+export function postponedUntil(
+  record: { blockchainStatus: string; blockchainNextAttemptAt: Date | null } | null | undefined,
+  now: number = Date.now(),
+): Date | null {
+  if (record?.blockchainStatus !== 'pending' || !record.blockchainNextAttemptAt) return null;
+  return record.blockchainNextAttemptAt.getTime() > now ? record.blockchainNextAttemptAt : null;
+}

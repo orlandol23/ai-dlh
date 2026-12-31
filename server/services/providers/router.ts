@@ -1,5 +1,6 @@
 import { config } from '../../utils/env.js';
 import { logger } from '../../utils/logger.js';
+import { aiRequestSeconds } from '../../utils/metrics.js';
 import { getErrorCode, getErrorMessage } from '../../utils/errors.js';
 import { spendDailyAllowance } from '../daily-budget.service.js';
 import type { ModuleContent } from '../ai.service.js';
@@ -70,7 +71,7 @@ export class ProviderRouter {
     // not send the request to the fallback.
     await spendDailyAllowance('ai_call');
     try {
-      const result = await primary.generateModule(input);
+      const result = await timed(primary, input);
       return { result, providerUsed: primary.name };
     } catch (err) {
       // Log the narrowed message, never the thrown value: an AxiosError
@@ -83,9 +84,22 @@ export class ProviderRouter {
       const fallback = this.pickFallback(ctx, primary);
       if (!fallback) throw err;
       await spendDailyAllowance('ai_call'); // a second paid request
-      const result = await fallback.generateModule(input);
+      const result = await timed(fallback, input);
       return { result, providerUsed: fallback.name };
     }
+  }
+}
+
+/** One provider request, with its duration and result measured. */
+async function timed(provider: AIProvider, input: GenerateModuleInput): Promise<ModuleContent> {
+  const stopTimer = aiRequestSeconds.startTimer({ provider: provider.name });
+  try {
+    const result = await provider.generateModule(input);
+    stopTimer({ outcome: 'ok' });
+    return result;
+  } catch (error) {
+    stopTimer({ outcome: 'error' });
+    throw error;
   }
 }
 

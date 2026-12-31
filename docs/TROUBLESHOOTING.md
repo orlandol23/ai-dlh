@@ -623,6 +623,7 @@ cd server && npm run dev
 # Read the logs in the terminal
 
 # 2. Winston logs
+# development only; in production read the platform's console
 cat server/logs/combined.log
 cat server/logs/error.log
 

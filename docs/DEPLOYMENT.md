@@ -184,6 +184,19 @@ on Railway and `VITE_SENTRY_DSN` on Vercel. `SENTRY_AUTH_TOKEN`,
 `SENTRY_ORG` and `SENTRY_PROJECT` additionally enable sourcemap upload on
 the frontend build; without them the build just skips that step.
 
+In production the server logs one JSON object per line to the console, which
+Railway indexes by level. It writes no log files.
+
+`GET /metrics` serves Prometheus counters for the queue, the AI requests and
+the daily limits. Set `METRICS_TOKEN` (16 characters or more) to enable it and
+send it as `Authorization: Bearer <token>`; without the variable the endpoint
+returns 404. Reading it never touches the database. The dashboard in
+`docker/grafana/dashboards/ai-dlh.json` imports into any Grafana.
+
+Worth an alert: `aidlh_queue_records{status="failed_permanent"} > 0` (records
+that need a person), and `time() - aidlh_queue_last_poll_timestamp_seconds`
+above twice `BLOCKCHAIN_QUEUE_MAX_INTERVAL_MS` (the worker stopped).
+
 ## When the frontend is deployed before the backend
 
 Both platforms deploy the same push to `main` on their own, and Vercel usually

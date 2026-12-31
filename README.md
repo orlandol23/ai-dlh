@@ -11,7 +11,7 @@ A full-stack Web3 learning platform: generative AI builds a study module on dema
 ![React](https://img.shields.io/badge/React-18-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6)
 ![tRPC](https://img.shields.io/badge/tRPC-10-398CCB)
-![Tests](https://img.shields.io/badge/tests-369%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-376%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 > ### 🔗 The fastest way to inspect this project
@@ -65,6 +65,14 @@ When a user passes a quiz (score >= 70), the API returns immediately and the wri
 - **Event-driven worker, polling only as a safety net.** The endpoints that enqueue work wake the worker directly, so a fresh record is processed in milliseconds; while the queue drains it re-polls at the fast interval. Once empty, the worker sleeps until the earliest scheduled retry (or stale lock), capped at a safety-net ceiling measured in hours. This is not micro-optimisation — it is what stops a background worker from bankrupting a serverless database, and it took two lessons to learn. A fixed 15-second poll never lets a scale-to-zero Postgres suspend, which burned the entire monthly compute allowance with zero traffic and took the deployment offline. The first fix — exponential idle backoff up to a 30-minute ceiling — cut queries 120× yet still blew the allowance, because the provider bills a full suspend-window minimum (~5 minutes on Neon's free plan) for every wakeup: 48 wakeups a day is ~4 hours of billed compute regardless of how little the polls do. What a scale-to-zero database bills for is the number of times it is woken, so the design goal is not "poll less often" but "do not poll at all unless something is scheduled".
 
 State machine: `pending -> processing -> confirmed | failed | failed_permanent`.
+
+#### Watching it work
+
+`docker compose --profile metrics up --build` also starts Prometheus and a Grafana dashboard at `http://localhost:3001`. Below, the local chain was stopped for a minute while learners were passing quizzes: attempts turn into scheduled retries, the backlog grows, and it drains on its own when the chain comes back.
+
+![Grafana dashboard: attempts by result, records waiting, AI requests and the age of the last poll](docs/screenshots/queue-dashboard.png)
+
+The counters live in the server's memory, and the backlog is measured right after a poll, while the database is awake anyway. So Prometheus can read `/metrics` every few seconds without waking a scale-to-zero Postgres. The endpoint asks for a token, and does not exist when `METRICS_TOKEN` is not set.
 
 #### What "exactly once" actually means here
 
@@ -256,10 +264,10 @@ To look at the interface only, run `npm run dev:frontend` and open `/demo`: gues
 
 ## Tests
 
-369 tests pass across the three workspaces. Run each one directly:
+376 tests pass across the three workspaces. Run each one directly:
 
 ```bash
-cd server    && npx vitest run     # 226 tests, 19 files
+cd server    && npx vitest run     # 233 tests, 21 files
 cd frontend  && npx vitest run     # 120 tests, 15 files
 cd contracts && npx hardhat test   #  23 tests
 ```
@@ -292,7 +300,7 @@ Measured by building the commit before the change and the current HEAD with the 
 
 ## Project status
 
-**Working:** guest mode without a wallet, wallet-signature auth, AI module generation with cross-vendor failover, server-side quiz grading, the asynchronous on-chain write queue with retry and idempotency, VARK learning-style adaptation, public certificate page, progress dashboard, internationalization scaffolding for 6 locales, Sentry instrumentation (activates when a DSN is set).
+**Working:** guest mode without a wallet, wallet-signature auth, AI module generation with cross-vendor failover, server-side quiz grading, the asynchronous on-chain write queue with retry and idempotency, VARK learning-style adaptation, public certificate page, progress dashboard, internationalization scaffolding for 6 locales, Sentry instrumentation (activates when a DSN is set), queue and spending metrics for Prometheus (activate when a token is set).
 
 **Not built yet:** user profiles, rankings and badges, PWA support.
 

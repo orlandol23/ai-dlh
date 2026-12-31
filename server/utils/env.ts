@@ -148,6 +148,12 @@ const envSchema = z.object({
     z.string().url('SENTRY_DSN must be a valid DSN URL').optional()
   ),
 
+  // Token that GET /metrics asks for. Unset, the endpoint does not exist.
+  METRICS_TOKEN: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.string().min(16, 'METRICS_TOKEN must have at least 16 characters').optional()
+  ),
+
   // Auth
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),

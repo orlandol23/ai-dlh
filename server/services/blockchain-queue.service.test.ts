@@ -77,6 +77,7 @@ vi.mock('../db/index.js', () => ({
   },
 }));
 
+vi.mock('./queue-backlog.js', () => ({ measureQueueBacklog: vi.fn() }));
 vi.mock('./daily-budget.service.js', () => ({
   spendDailyAllowance: mocks.spendDailyAllowance,
 }));
@@ -110,6 +111,7 @@ import {
   backoffForAttempt,
   RETRY_BACKOFF_MS,
 } from './blockchain-queue.service.js';
+import { queueOutcomes } from '../utils/metrics.js';
 import { DailyLimitReachedError } from './daily-limit-error.js';
 import { NonRetryableBlockchainError, NonceTakenError } from './web3.service.js';
 
@@ -1373,5 +1375,48 @@ describe('BlockchainQueueService.wake', () => {
     await settle();
 
     expect(mocks.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('BlockchainQueueService — outcomes are counted once each', () => {
+  async function countedOutcomes(): Promise<Record<string, number>> {
+    const { values } = await queueOutcomes.get();
+    return Object.fromEntries(values.map(({ labels, value }) => [labels.outcome, value]));
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queueOutcomes.reset();
+    mocks.returningQueue.length = 0;
+    mocks.transitionResult = [{ id: 1 }];
+    mocks.nextNonce.mockResolvedValue(7);
+
+    const candidate = makeCandidate();
+    mocks.findMany.mockResolvedValue([candidate]);
+    mocks.returningQueue.push(claimedRow(candidate, 1));
+    mockSuccessfulSend();
+  });
+
+  it('a confirmation', async () => {
+    await new BlockchainQueueService().processOnce();
+
+    expect(await countedOutcomes()).toEqual({ confirmed: 1 });
+  });
+
+  it('a retry', async () => {
+    mocks.prepareCompletion.mockRejectedValue(new Error('Network connection error'));
+
+    await new BlockchainQueueService().processOnce();
+
+    expect(await countedOutcomes()).toEqual({ retry_scheduled: 1 });
+  });
+
+  it('a lock lost with the transaction already on-chain, which is not a confirmation', async () => {
+    mocks.transitionResult = (values) =>
+      values.blockchainStatus === 'confirmed' ? [] : [{ id: 1 }];
+
+    await new BlockchainQueueService().processOnce();
+
+    expect(await countedOutcomes()).toEqual({ lock_lost: 1 });
   });
 });

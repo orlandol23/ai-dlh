@@ -11,6 +11,8 @@ import { config } from '../utils/env.js';
 import { logger } from '../utils/logger.js';
 import { captureException } from '../utils/sentry.js';
 import { getErrorMessage } from '../utils/errors.js';
+import { queueConfirmationSeconds, queueOutcomes } from '../utils/metrics.js';
+import { measureQueueBacklog } from './queue-backlog.js';
 import { LockLostError } from './queue-errors.js';
 import { spendDailyAllowance } from './daily-budget.service.js';
 import { DailyLimitReachedError } from './daily-limit-error.js';
@@ -300,6 +302,7 @@ export class BlockchainQueueService {
     const previous = this.intervalMs;
     try {
       const processed = await this.processOnce();
+      await measureQueueBacklog();
       // Found work -> keep the fast cadence; the queue should drain at
       // full speed. Empty -> sleep until the next scheduled retry/stale
       // lock, or the safety-net ceiling when nothing is parked.
@@ -434,6 +437,7 @@ export class BlockchainQueueService {
       return;
     }
 
+    const stopTimer = queueConfirmationSeconds.startTimer();
     try {
       // A journaled nonce means a transaction for this record was already
       // broadcast (by this worker before a crash, or by an attempt that
@@ -459,6 +463,7 @@ export class BlockchainQueueService {
         .returning({ id: progressRecords.id });
 
       if (confirmed.length === 0) {
+        queueOutcomes.inc({ outcome: 'lock_lost' });
         // The completion is on-chain and the row does not say so. Nothing
         // here can fix that, so the one thing it must not do is stay quiet:
         // the row is claimable again, and the next holder finds the journal
@@ -472,6 +477,8 @@ export class BlockchainQueueService {
         return;
       }
 
+      stopTimer();
+      queueOutcomes.inc({ outcome: 'confirmed' });
       logger.info(
         `Queue record ${record.id} confirmed on-chain: ${receipt.hash} ` +
           `(attempt ${record.blockchainAttempts})`
@@ -698,7 +705,9 @@ export class BlockchainQueueService {
 
     if (updated.length === 0) {
       this.logLostLock(record.id, 'schedule a retry');
+      return;
     }
+    queueOutcomes.inc({ outcome: 'retry_scheduled' });
   }
 
   /**
@@ -726,6 +735,7 @@ export class BlockchainQueueService {
       this.logLostLock(record.id, 'be postponed');
       return;
     }
+    queueOutcomes.inc({ outcome: 'postponed' });
     logger.info(`Queue record ${record.id} postponed to ${limit.resetsAt.toISOString()}`);
   }
 
@@ -744,7 +754,9 @@ export class BlockchainQueueService {
 
     if (updated.length === 0) {
       this.logLostLock(record.id, 'be failed permanently');
+      return;
     }
+    queueOutcomes.inc({ outcome: 'failed_permanent' });
   }
 
   /**
@@ -765,6 +777,7 @@ export class BlockchainQueueService {
   }
 
   private logLostLock(recordId: number, attempted: string): void {
+    queueOutcomes.inc({ outcome: 'lock_lost' });
     logger.warn(
       `Queue record ${recordId} could not ${attempted}: this worker's lock was reclaimed ` +
         `while it was working. Another worker owns the record now and its outcome is the ` +

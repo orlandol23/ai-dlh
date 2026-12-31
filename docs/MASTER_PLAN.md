@@ -33,6 +33,7 @@ _Updated: 2026-09-07_
 | Outside the plan: Node 24 (Node 20 is end-of-life) and compatible security updates | 🔄 open | [#46](https://github.com/orlandol23/ai-dlh/pull/46) |
 | Outside the plan: the whole stack with `docker compose up`; C6a brought forward (E2E: login → generate → quiz → certificate; `/plans` joins it when A6a exists) | 🔄 open | [#47](https://github.com/orlandol23/ai-dlh/pull/47) |
 | Outside the plan: queue, records that met on one nonce no longer wait for a human | 🔄 open | [#48](https://github.com/orlandol23/ai-dlh/pull/48) |
+| Outside the plan: metrics for the queue, the AI requests and the daily limits, with a Grafana dashboard; JSON logs in production | 🔄 open | [#49](https://github.com/orlandol23/ai-dlh/pull/49) |
 | Rest of Phase 0b (0b.1, 0b.6, 0b.7, 0b.8): hardening before Phase 1 (see "Plan review, 2026-09-07") | ⬜ | none |
 | Phase 1: A1–A7 | ⬜ | none |
 | Phase 2: B1–B7 | ⬜ | none |

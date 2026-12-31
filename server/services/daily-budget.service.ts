@@ -3,6 +3,7 @@ import { db } from '../db/index.js';
 import { dailyUsage } from '../db/schema.js';
 import { config } from '../utils/env.js';
 import { logger } from '../utils/logger.js';
+import { dailyAllowance } from '../utils/metrics.js';
 import { DailyLimitReachedError, type PaidResource } from './daily-limit-error.js';
 
 const LIMITS: Record<PaidResource, number> = {
@@ -47,6 +48,7 @@ export async function spendDailyAllowance(resource: PaidResource): Promise<void>
           .returning({ used: dailyUsage.used })
       : [];
 
+  dailyAllowance.inc({ resource, result: spent ? 'granted' : 'refused' });
   if (!spent) {
     logger.warn(`Daily limit reached: ${resource} (${limit}/day)`);
     throw new DailyLimitReachedError(resource, nextUtcMidnight(now));

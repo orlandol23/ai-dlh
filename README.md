@@ -68,7 +68,7 @@ State machine: `pending -> processing -> confirmed | failed | failed_permanent`.
 
 #### Watching it work
 
-`docker compose --profile metrics up --build` also starts Prometheus and a Grafana dashboard at `http://localhost:3001`. Below, the local chain was stopped for a minute while learners were passing quizzes: attempts turn into scheduled retries, the backlog grows, and it drains on its own when the chain comes back.
+`docker compose --profile metrics up --build` also starts Prometheus and a Grafana dashboard at `http://localhost:3001`. Below, the local chain was unreachable for one minute (16:38) while learners were passing quizzes: confirmations stop, 13 records pile up, and the queue drains on its own as soon as the chain is back. All 65 passes were recorded and none needed a person.
 
 ![Grafana dashboard: attempts by result, records waiting, AI requests and the age of the last poll](docs/screenshots/queue-dashboard.png)
 

@@ -59,12 +59,12 @@ Run each workspace directly — the root `npm test` covers only contracts and
 backend:
 
 ```bash
-cd server    && npx vitest run   # 216 tests, 17 files
-cd frontend  && npx vitest run   # 117 tests, 14 files
+cd server    && npx vitest run   # 222 tests, 18 files
+cd frontend  && npx vitest run   # 120 tests, 15 files
 cd contracts && npx hardhat test #  23 tests
 ```
 
-Total: 356 tests. Keep the counts in `README.md` in sync when tests are added.
+Total: 365 tests. Keep the counts in `README.md` in sync when tests are added.
 
 ## Lint and build
 

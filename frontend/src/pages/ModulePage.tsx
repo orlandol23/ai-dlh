@@ -407,6 +407,7 @@ export const ModulePage = () => {
             reviewItems={reviewItems}
             registrationState={resultRegistration}
             transactionHash={confirmedTxHash}
+            certToken={submittedRecord?.certToken ?? null}
             registrationNote={
               isGuest ? (
                 <GuestResultNote />

@@ -184,12 +184,13 @@ on Railway and `VITE_SENTRY_DSN` on Vercel. `SENTRY_AUTH_TOKEN`,
 `SENTRY_ORG` and `SENTRY_PROJECT` additionally enable sourcemap upload on
 the frontend build; without them the build just skips that step.
 
-## Deploy order when the login changes
+## When the frontend is deployed before the backend
 
 Both platforms deploy the same push to `main` on their own, and Vercel usually
 finishes first. Until Railway catches up, the new frontend asks an old server
 for `auth.getNonce`, which does not exist there, and wallet login shows an
-error. Nothing is lost, and sessions that are already open keep working. If the
+error. Certificate links with the new code are not found either; old ones work.
+Nothing is lost, and sessions that are already open keep working. If the
 backend is down, only wallet login is affected: guest mode does not use it.
 
 ## Post-deploy checklist

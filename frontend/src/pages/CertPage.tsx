@@ -6,8 +6,9 @@ import { Card, CardContent } from '@/components/atoms/Card';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { ThemeToggle } from '@/components/atoms/ThemeToggle';
 import { LanguageSelector } from '@/components/molecules/LanguageSelector';
+import { certificateUrl, parseCertificateId } from '@/lib/certificate';
 import { trpc } from '@/lib/trpc';
-import { getEtherscanUrl, formatAddress } from '@/lib/utils';
+import { getEtherscanUrl } from '@/lib/utils';
 import { useFormatDate } from '@/lib/intl';
 import { toast } from '@/components/molecules/Toaster';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@/i18n';
@@ -15,19 +16,21 @@ import { SUPPORTED_LOCALES, type SupportedLocale } from '@/i18n';
 /**
  * CertPage — public, shareable certificate page.
  *
- * URL: /cert/:hash?lang=<locale>
- * - hash: Ethereum transaction hash (0x... 66 chars)
+ * URL: /cert/:id?lang=<locale>
+ * - id: the certificate's opaque code, or its transaction hash in older links
  * - lang: optional locale override; if present and supported, switches i18n
  *   so the visitor sees the cert in the language the issuer shared it.
  *
  * No auth required — designed to be the OG image target for LinkedIn/X shares.
  */
 export const CertPage = () => {
-  const { hash } = useParams<{ hash: string }>();
+  const { id = '' } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const { t, i18n } = useTranslation('cert');
   const formatDate = useFormatDate();
-  const isValidHash = /^0x[a-fA-F0-9]{64}$/.test(hash ?? '');
+  const certificate = parseCertificateId(id);
+  const token = certificate && 'token' in certificate ? certificate.token : null;
+  const hash = certificate && 'hash' in certificate ? certificate.hash : null;
 
   // Honor ?lang= query param (only switch if locale is supported)
   useEffect(() => {
@@ -37,10 +40,15 @@ export const CertPage = () => {
     }
   }, [searchParams, i18n]);
 
-  const { data, isLoading, error } = trpc.cert.getByHash.useQuery(
-    { hash: hash ?? '' },
-    { enabled: isValidHash, retry: false },
+  const byToken = trpc.cert.getByToken.useQuery(
+    { token: token ?? '' },
+    { enabled: !!token, retry: false },
   );
+  const byHash = trpc.cert.getByHash.useQuery(
+    { hash: hash ?? '' },
+    { enabled: !!hash, retry: false },
+  );
+  const { data, isLoading, error } = token ? byToken : byHash;
 
   return (
     <div className="min-h-screen bg-background">
@@ -58,7 +66,7 @@ export const CertPage = () => {
       </header>
 
       <main id="main-content" tabIndex={-1} className="container mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:py-16">
-        {isValidHash && isLoading && (
+        {certificate && isLoading && (
           <div className="mx-auto max-w-3xl space-y-6" role="status" aria-label={t('page.loading')}>
             <Skeleton className="h-8 w-40" />
             <Skeleton className="h-16 w-3/4" />
@@ -66,7 +74,7 @@ export const CertPage = () => {
           </div>
         )}
 
-        {!isValidHash && (
+        {!certificate && (
           <Card className="mx-auto max-w-md">
             <CardContent className="pt-6" role="alert">
               <p className="eyebrow">{t('page.invalidLink')}</p>
@@ -80,7 +88,7 @@ export const CertPage = () => {
           </Card>
         )}
 
-        {isValidHash && error && (
+        {certificate && error && (
           <Card className="mx-auto max-w-md">
             <CardContent className="pt-6" role="alert">
               <p className="eyebrow">{t('page.verification')}</p>
@@ -119,10 +127,6 @@ export const CertPage = () => {
 
               <dl className="mt-10 grid gap-4 border-t border-border pt-6 sm:grid-cols-2">
                 <div>
-                  <dt className="eyebrow">{t('page.walletLabel')}</dt>
-                  <dd className="mt-1 font-mono text-sm">{formatAddress(data.walletAddress)}</dd>
-                </div>
-                <div>
                   <dt className="eyebrow">{t('page.completedLabel')}</dt>
                   <dd className="mt-1 text-sm">{formatDate(new Date(data.completedAt))}</dd>
                 </div>
@@ -144,7 +148,7 @@ export const CertPage = () => {
               </Link>
             </div>
 
-            {data.transactionHash && <CertShareRow topic={data.topic} score={data.score} txHash={data.transactionHash} />}
+            <CertShareRow topic={data.topic} score={data.score} certId={id} />
           </div>
         )}
       </main>
@@ -152,10 +156,10 @@ export const CertPage = () => {
   );
 };
 
-function CertShareRow({ topic, score, txHash }: { topic: string; score: number; txHash: string }) {
+function CertShareRow({ topic, score, certId }: { topic: string; score: number; certId: string }) {
   const { t, i18n } = useTranslation(['cert', 'common']);
   const shareText = t('cert:share.text', { topic, score });
-  const shareUrl = `${window.location.origin}/cert/${txHash}?lang=${i18n.language}`;
+  const shareUrl = certificateUrl(certId, i18n.language);
   const linkedInUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`;
   const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
 

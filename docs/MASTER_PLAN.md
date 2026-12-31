@@ -29,7 +29,8 @@ _Updated: 2026-09-07_
 | Outside the plan: guest-mode details, CI on stacked pull requests | 🔄 open | [#42](https://github.com/orlandol23/ai-dlh/pull/42) |
 | Phase 0b.4, first half: daily limits for AI calls and gas ([ADR-0008](./adr/0008-daily-spending-limits.md)) | 🔄 open | [#43](https://github.com/orlandol23/ai-dlh/pull/43) |
 | Phase 0b.2, 0b.3, 0b.4 (login limit) and C3: SIWE login, server nonces, revocable sessions ([ADR-0009](./adr/0009-siwe-login-and-revocable-sessions.md)) | 🔄 open | [#44](https://github.com/orlandol23/ai-dlh/pull/44) |
-| Rest of Phase 0b: hardening before Phase 1 (see "Plan review, 2026-09-07") | ⬜ | none |
+| Phase 0b.5: opaque certificate links, no wallet on the public page ([ADR-0010](./adr/0010-opaque-certificate-links.md)) | 🔄 open | [#45](https://github.com/orlandol23/ai-dlh/pull/45) |
+| Rest of Phase 0b (0b.1, 0b.6, 0b.7, 0b.8): hardening before Phase 1 (see "Plan review, 2026-09-07") | ⬜ | none |
 | Phase 1: A1–A7 | ⬜ | none |
 | Phase 2: B1–B7 | ⬜ | none |
 | Phase 3: C2–C8 | ⬜ | none |

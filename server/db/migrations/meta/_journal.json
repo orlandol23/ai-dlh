@@ -71,6 +71,13 @@
       "when": 1798732502023,
       "tag": "0009_server_nonces_and_revocable_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798732736427,
+      "tag": "0010_opaque_certificate_token",
+      "breakpoints": true
     }
   ]
 }

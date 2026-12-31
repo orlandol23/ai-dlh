@@ -24,7 +24,7 @@ import { RtlProvider } from './i18n/RtlProvider';
  * Pages export named components, so map them onto the `default` shape
  * React.lazy expects.
  *
- * /cert/:hash keeps working standalone: the lazy chunk is fetched on first
+ * /cert/:id keeps working standalone: the lazy chunk is fetched on first
  * render of the route, with no auth requirement — same behavior as before.
  */
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
@@ -130,7 +130,7 @@ function App() {
                         </ProtectedRoute>
                       }
                     />
-                    <Route path="/cert/:hash" element={<CertPage />} />
+                    <Route path="/cert/:id" element={<CertPage />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>
                 </Suspense>

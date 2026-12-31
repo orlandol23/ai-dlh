@@ -64,6 +64,7 @@ function toProgressRecord({ answers, ...attempt }: GuestAttempt): Omit<ProgressR
     blockchainLockToken: null,
     blockchainNonce: null,
     blockchainSentHashes: null,
+    certToken: '', // never confirmed, so it has no certificate page
   };
 }
 

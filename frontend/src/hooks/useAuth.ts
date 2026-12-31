@@ -25,8 +25,9 @@ declare global {
  */
 export const useAuth = () => {
   const [isConnecting, setIsConnecting] = useState(false);
-  const { user, isGuest, startWalletSession, logout } = useAuthStore();
+  const { user, isGuest, startWalletSession } = useAuthStore();
   const { t } = useTranslation('auth');
+  const nonceMutation = trpc.auth.getNonce.useMutation();
   const loginMutation = trpc.auth.login.useMutation();
 
   const connectWallet = async () => {
@@ -41,7 +42,9 @@ export const useAuth = () => {
 
     try {
       const { address, message, signature } = await connectAndSign(window.ethereum, {
-        domain: window.location.host,
+        origin: window.location.origin,
+        getNonce: async (walletAddress) =>
+          (await nonceMutation.mutateAsync({ walletAddress })).nonce,
       });
 
       const result = await loginMutation.mutateAsync({
@@ -73,17 +76,11 @@ export const useAuth = () => {
     }
   };
 
-  const disconnectWallet = () => {
-    logout();
-  };
-
   return {
     user,
     isConnecting,
     isAuthenticated: !!user,
     isGuest,
     connectWallet,
-    disconnectWallet,
-    logout: disconnectWallet,
   };
 };

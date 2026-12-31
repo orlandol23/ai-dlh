@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { TooltipProvider } from '@radix-ui/react-tooltip';
 import { trpc, createTRPCClient } from './lib/trpc';
@@ -11,6 +11,7 @@ import { Spinner } from './components/atoms/Spinner';
 import { AppShell } from './components/molecules/AppShell';
 import { useAuthStore } from './store/authStore';
 import { bindCacheToSession } from './lib/session-cache';
+import { forgetRejectedSession } from './lib/sign-out';
 import i18n from './i18n';
 import { RtlProvider } from './i18n/RtlProvider';
 
@@ -55,6 +56,7 @@ const RouteFallback = () => (
 
 function App() {
   const [queryClient] = useState(() => new QueryClient({
+    queryCache: new QueryCache({ onError: forgetRejectedSession }),
     defaultOptions: {
       queries: {
         refetchOnWindowFocus: false,

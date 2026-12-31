@@ -14,6 +14,8 @@ import {
   DialogTitle,
 } from '@/components/molecules/Dialog';
 import { useAuthStore } from '@/store/authStore';
+import { signOut } from '@/lib/sign-out';
+import { trpc } from '@/lib/trpc';
 import { cn, formatAddress } from '@/lib/utils';
 
 /**
@@ -37,7 +39,8 @@ import { cn, formatAddress } from '@/lib/utils';
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation(['common', 'auth', 'guest']);
-  const { user, isGuest, logout } = useAuthStore();
+  const { user, isGuest } = useAuthStore();
+  const { client } = trpc.useUtils();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const wallet = user?.walletAddress ?? '';
@@ -111,7 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <LanguageSelector />
             <ThemeToggle />
             {!isGuest && <PreferencesPanel />}
-            <Button variant="outline" size="sm" onClick={logout}>
+            <Button variant="outline" size="sm" onClick={() => signOut(client)}>
               {leaveLabel}
             </Button>
           </div>
@@ -184,7 +187,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       className="h-11 w-full"
                       onClick={() => {
                         setMenuOpen(false);
-                        logout();
+                        signOut(client);
                       }}
                     >
                       {leaveLabel}

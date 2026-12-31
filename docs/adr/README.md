@@ -30,3 +30,4 @@ Convention: one file per decision, `NNNN-slug.md`, status `Accepted | Superseded
 | [0006](0006-solana-cnft-pda.md) | Phase 4 Solana: Bubblegum cNFT + deterministic PDAs | Accepted (future phase) |
 | [0007](0007-guest-mode-in-the-browser.md) | Guest mode runs in the browser, on recorded lessons, behind a tRPC link | Accepted |
 | [0008](0008-daily-spending-limits.md) | Daily limits for AI calls and gas, counted in Postgres before the paid call | Accepted |
+| [0009](0009-siwe-login-and-revocable-sessions.md) | EIP-4361 login on server-issued nonces, and sessions that logout revokes | Accepted |

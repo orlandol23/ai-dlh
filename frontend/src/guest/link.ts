@@ -3,7 +3,11 @@ import { observable } from '@trpc/server/observable';
 import type { AppRouter } from '../../../server/routers';
 
 /** Procedures that need no session on the server, so a guest reaches the real one. */
-const PUBLIC_PROCEDURES: ReadonlySet<string> = new Set(['auth.login', 'cert.getByHash']);
+const PUBLIC_PROCEDURES: ReadonlySet<string> = new Set([
+  'auth.getNonce',
+  'auth.login',
+  'cert.getByHash',
+]);
 
 /**
  * Whether a call must be answered in the browser. Everything that is not

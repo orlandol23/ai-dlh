@@ -17,6 +17,7 @@ export function createGuestUser(): User {
     preferredLocale: null,
     preferredTimezone: null,
     learningStyle: null,
+    tokenVersion: 0,
     createdAt: now,
     lastLoginAt: now,
   };

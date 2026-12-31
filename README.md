@@ -11,7 +11,7 @@ A full-stack Web3 learning platform: generative AI builds a study module on dema
 ![React](https://img.shields.io/badge/React-18-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6)
 ![tRPC](https://img.shields.io/badge/tRPC-10-398CCB)
-![Tests](https://img.shields.io/badge/tests-342%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-356%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 > ### 🔗 The fastest way to inspect this project
@@ -80,15 +80,14 @@ One more limit, documented in the service itself rather than hidden: this worker
 
 ### Wallet-signature authentication
 
-Login is a signed message, not a password. The server verifies the signature with ethers v6 and binds it against replay and misuse:
+Login is a signed [EIP-4361](https://eips.ethereum.org/EIPS/eip-4361) message (Sign-In with Ethereum), not a password. Two parties check it, because each one can see something the other cannot:
 
-- the recovered address must match the address the client claims,
-- the message is **domain-bound**, so a signature from another site cannot be replayed here,
-- a **timestamp window** bounds how long a signature stays valid,
-- the **nonce is consumed atomically inside a transaction**, backed by a unique index on `(nonce, wallet)`, so a replayed signature loses the race at the database level rather than in application logic,
-- `users.walletAddress` is unique, so one wallet maps to exactly one account.
+- **The wallet knows which site is asking.** The standard format lets it compare the domain in the message with the site that opened the prompt, and warn when they differ. No server can do that: a phishing site that relays our own challenge sends us a request identical to a real one.
+- **The server knows which challenges it issued.** The nonce comes from `auth.getNonce`, is stored for one wallet and is good for one login within five minutes. A single conditional `UPDATE` checks and spends it inside the login transaction, so of two concurrent logins with the same signature only one finds it unspent.
+- **The rest is strict on purpose.** The server accepts one exact message, the recovered address must match the claimed one, and the domain and URI must be ours.
+- **Signing out is real.** Each token carries the user's `token_version`, compared on every request. Signing out raises it, which ends every session of the account at once.
 
-This is a hand-rolled scheme with the properties SIWE standardizes. Adopting EIP-4361 proper is on the roadmap below.
+The threat model, and why the nonce alone was not enough, is in [ADR-0009](docs/adr/0009-siwe-login-and-revocable-sessions.md).
 
 ### The smart contract
 
@@ -243,11 +242,11 @@ To look at the interface only, run `npm run dev:frontend` and open `/demo`: gues
 
 ## Tests
 
-342 tests pass across the three workspaces. Run each one directly:
+356 tests pass across the three workspaces. Run each one directly:
 
 ```bash
-cd server    && npx vitest run     # 205 tests, 16 files
-cd frontend  && npx vitest run     # 114 tests, 13 files
+cd server    && npx vitest run     # 216 tests, 17 files
+cd frontend  && npx vitest run     # 117 tests, 14 files
 cd contracts && npx hardhat test   #  23 tests
 ```
 
@@ -292,7 +291,7 @@ Stated explicitly, because a portfolio that hides its edges is not worth reading
 ## Roadmap
 
 - [ ] ERC-5192 soulbound certificate minted to the learner's own wallet
-- [ ] SIWE / EIP-4361 to replace the hand-rolled signature scheme
+- [x] SIWE / EIP-4361 in place of the hand-rolled signature scheme ([#44](https://github.com/orlandol23/ai-dlh/pull/44))
 - [x] Slither and a gas regression gate in CI ([#35](https://github.com/orlandol23/ai-dlh/pull/35))
 - [ ] Multi-chain queue: keep the free tier on a testnet, mint paid certificates on an L2
 - [ ] Playwright smoke tests as a release gate

@@ -21,6 +21,7 @@ import {
   type EIP1193Provider,
   type Hex,
 } from 'viem';
+import { createSiweMessage } from 'viem/siwe';
 
 export interface WalletLogin {
   /** Checksummed address returned by the wallet. */
@@ -30,44 +31,35 @@ export interface WalletLogin {
   signature: Hex;
 }
 
-/** Bytes of entropy in a login nonce. */
-const NONCE_BYTES = 24;
+/** Sepolia: the network this app records on. Login itself sends no transaction. */
+const CHAIN_ID = 11155111;
+
+const STATEMENT = 'Sign in to AI-DLH. This does not send a transaction and costs no gas.';
 
 /**
- * Fresh base64url nonce. The backend stores it under a unique
- * `(nonce, wallet)` index, so a replayed signature loses at the database
- * level rather than in application logic.
- */
-export function generateNonce(): string {
-  const bytes = new Uint8Array(NONCE_BYTES);
-  crypto.getRandomValues(bytes);
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-}
-
-/**
- * Builds the exact grammar the backend parses. Field order and labels are
- * part of the contract with `server/services/auth.service.ts`: changing them
- * breaks login, so this lives in one place and is asserted by tests.
+ * Builds the Sign-In with Ethereum (EIP-4361) message.
  *
- * Domain binding is what stops a signature captured on another site from
- * being replayed here; the timestamp bounds how long it stays valid.
+ * The standard format is what lets the wallet help: it recognises the message,
+ * compares the domain with the site that is asking, and warns when they differ.
+ * The server accepts exactly this text (`server/services/auth.service.ts`), so
+ * a change here has to be made there too; both sides assert it in tests.
  */
 export function buildLoginMessage(params: {
   address: Address;
-  domain: string;
-  timestamp: number;
+  origin: string;
+  issuedAt: Date;
   nonce: string;
 }): string {
-  return (
-    `AI-DLH Authentication\n` +
-    `Domain: ${params.domain}\n` +
-    `Address: ${params.address}\n` +
-    `Timestamp: ${params.timestamp}\n` +
-    `Nonce: ${params.nonce}`
-  );
+  return createSiweMessage({
+    domain: new URL(params.origin).host,
+    address: params.address,
+    statement: STATEMENT,
+    uri: params.origin,
+    version: '1',
+    chainId: CHAIN_ID,
+    nonce: params.nonce,
+    issuedAt: params.issuedAt,
+  });
 }
 
 /**
@@ -101,23 +93,31 @@ export function isRequestPending(error: unknown): boolean {
 /**
  * Requests account access and signs the login message.
  *
+ * `getNonce` asks the server for a single-use challenge. It runs after the
+ * wallet has shared its address, because the challenge is issued per wallet.
+ *
  * Throws if the wallet returns no accounts, which is what a locked wallet or
  * a dismissed permission dialog looks like on some providers.
  */
 export async function connectAndSign(
   provider: EIP1193Provider,
-  options: { domain: string; now?: () => number } = { domain: '' },
+  options: {
+    origin: string;
+    getNonce: (address: Address) => Promise<string>;
+    now?: () => Date;
+  },
 ): Promise<WalletLogin> {
   const client = createWalletClient({ transport: custom(provider) });
 
   const [address] = await client.requestAddresses();
   if (!address) throw new Error('Wallet returned no accounts');
 
+  const nonce = await options.getNonce(address);
   const message = buildLoginMessage({
     address,
-    domain: options.domain,
-    timestamp: (options.now ?? Date.now)(),
-    nonce: generateNonce(),
+    origin: options.origin,
+    issuedAt: options.now?.() ?? new Date(),
+    nonce,
   });
 
   const signature = await client.signMessage({ account: address, message });

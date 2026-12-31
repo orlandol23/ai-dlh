@@ -45,8 +45,10 @@ export const createTRPCClient = () => {
         true: guestLink,
         false: httpBatchLink({
           url: import.meta.env.VITE_API_URL || 'http://localhost:3000/trpc',
-          headers() {
-            const token = readAuthToken();
+          headers({ opList }) {
+            // Signing out sends the token it is revoking: see lib/sign-out.ts.
+            const revoked = opList.find(({ context }) => context.authToken)?.context.authToken;
+            const token = revoked ?? readAuthToken();
             return token ? { authorization: `Bearer ${token}` } : {};
           },
         }),

@@ -428,6 +428,9 @@ export const progressRouter = router({
         columns: CLIENT_SAFE_PROGRESS_COLUMNS,
       });
 
-      return record;
+      // null, not undefined: TanStack Query treats an undefined result as a
+      // failed query, so every module without an attempt logged an error and
+      // was fetched twice.
+      return record ?? null;
     }),
 });

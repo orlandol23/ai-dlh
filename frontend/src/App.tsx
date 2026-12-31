@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { TooltipProvider } from '@radix-ui/react-tooltip';
 import { trpc, createTRPCClient } from './lib/trpc';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
@@ -10,6 +10,8 @@ import { SkipLink } from './components/atoms/SkipLink';
 import { Spinner } from './components/atoms/Spinner';
 import { AppShell } from './components/molecules/AppShell';
 import { useAuthStore } from './store/authStore';
+import { bindCacheToSession } from './lib/session-cache';
+import i18n from './i18n';
 import { RtlProvider } from './i18n/RtlProvider';
 
 /**
@@ -28,6 +30,7 @@ const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const ModulePage = lazy(() => import('./pages/ModulePage').then((m) => ({ default: m.ModulePage })));
 const CertPage = lazy(() => import('./pages/CertPage').then((m) => ({ default: m.CertPage })));
+const GuestEntryPage = lazy(() => import('./pages/GuestEntryPage').then((m) => ({ default: m.GuestEntryPage })));
 const VarkPage = lazy(() => import('./pages/VarkPage').then((m) => ({ default: m.VarkPage })));
 
 /**
@@ -79,6 +82,8 @@ function App() {
 
   const [trpcClient] = useState(() => createTRPCClient());
 
+  useEffect(() => bindCacheToSession(queryClient, i18n), [queryClient]);
+
   return (
     <ErrorBoundary>
       <trpc.Provider client={trpcClient} queryClient={queryClient}>
@@ -90,6 +95,7 @@ function App() {
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
                     <Route path="/" element={<HomePage />} />
+                    <Route path="/demo" element={<GuestEntryPage />} />
                     <Route
                       path="/dashboard"
                       element={

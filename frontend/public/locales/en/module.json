@@ -20,6 +20,7 @@
     "chainEyebrow": "On-chain",
     "nextEyebrow": "Next action",
     "hintNotStarted": "Pass the quiz at 70% or above to record it on Sepolia.",
+    "hintNotRecorded": "This attempt counts for your score only. Each module is recorded on Sepolia once.",
     "hintBelow": "Retake the quiz to reach the 70% threshold.",
     "hintPending": "The queue continues even if you leave this page.",
     "hintRetry": "A retry has been scheduled — follow the status here.",

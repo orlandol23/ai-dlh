@@ -6,6 +6,7 @@ import { Avatar } from '@/components/atoms/Avatar';
 import { Button } from '@/components/atoms/Button';
 import { ThemeToggle } from '@/components/atoms/ThemeToggle';
 import { LanguageSelector } from '@/components/molecules/LanguageSelector';
+import { GuestBanner } from '@/components/molecules/GuestBanner';
 import { PreferencesPanel } from '@/components/molecules/PreferencesPanel';
 import {
   Dialog,
@@ -29,16 +30,22 @@ import { cn, formatAddress } from '@/lib/utils';
  * - < md: wordmark + 44px menu button opening a Radix dialog bottom sheet
  *   that carries the same destinations, identity and controls;
  * - RTL-safe via logical properties (ms-/me-/ps-/pe-);
+ * - a guest has no wallet, AI tier or preferences, so those controls give way
+ *   to a "Guest" chip and the GuestBanner under the bar;
  * - module focus mode hides the bar: ModulePage mirrors its focus flag onto
  *   [data-focus-mode] and globals.css hides .app-shell-bar under html:has().
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const { t } = useTranslation(['common', 'auth']);
-  const { user, logout } = useAuthStore();
+  const { t } = useTranslation(['common', 'auth', 'guest']);
+  const { user, isGuest, logout } = useAuthStore();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const wallet = user?.walletAddress ?? '';
   const tier = (user?.preferredTier as 'default' | 'premium' | undefined) ?? 'default';
+
+  const tierLabel = tier === 'premium' ? t('common:shell.tierPremium') : t('common:shell.tierDefault');
+  const planLabel = isGuest ? t('guest:badge') : tierLabel;
+  const leaveLabel = isGuest ? t('guest:exit') : t('auth:disconnect');
 
   const navItems = [
     { to: '/dashboard', label: t('common:shell.navDashboard') },
@@ -97,15 +104,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
             <span
               className="hidden h-9 items-center rounded-sm border border-border bg-background px-2 font-mono text-xs text-muted-foreground lg:inline-flex"
-              aria-label={tier === 'premium' ? t('common:shell.tierPremium') : t('common:shell.tierDefault')}
+              aria-label={planLabel}
             >
-              {tier === 'premium' ? t('common:shell.tierPremium') : t('common:shell.tierDefault')}
+              {planLabel}
             </span>
             <LanguageSelector />
             <ThemeToggle />
-            <PreferencesPanel />
+            {!isGuest && <PreferencesPanel />}
             <Button variant="outline" size="sm" onClick={logout}>
-              {t('auth:disconnect')}
+              {leaveLabel}
             </Button>
           </div>
 
@@ -161,9 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                           {formatAddress(wallet)}
                         </span>
                         <span className="ms-auto font-mono text-xs text-muted-foreground">
-                          {tier === 'premium'
-                            ? t('common:shell.tierPremium')
-                            : t('common:shell.tierDefault')}
+                          {tierLabel}
                         </span>
                       </div>
                     )}
@@ -171,7 +176,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <div className="flex items-center gap-2 py-1">
                       <LanguageSelector className="h-11 flex-1 bg-card" />
                       <ThemeToggle className="h-11 w-11 shrink-0" />
-                      <PreferencesPanel className="h-11 w-11 shrink-0" />
+                      {!isGuest && <PreferencesPanel className="h-11 w-11 shrink-0" />}
                     </div>
 
                     <Button
@@ -182,7 +187,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         logout();
                       }}
                     >
-                      {t('auth:disconnect')}
+                      {leaveLabel}
                     </Button>
                   </div>
                 </div>
@@ -192,6 +197,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         </div>
       </header>
+      {isGuest && <GuestBanner />}
       {children}
     </>
   );

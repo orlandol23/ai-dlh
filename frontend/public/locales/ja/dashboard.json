@@ -82,6 +82,7 @@
       "queued": "キュー待ち",
       "retryScheduled": "再試行を予定",
       "failed": "失敗 — 対応が必要です",
+      "notRecorded": "合格・記録なし",
       "belowThreshold": "70%未満"
     },
     "eyebrow": "タイムライン",

@@ -20,6 +20,7 @@
     "outcomeEyebrow": "Resultado",
     "registrationEyebrow": "Registro",
     "queuedLine": "Aprobado. El registro está en cola.",
+    "notRecordedLine": "Aprobado. Este intento no se registró en la blockchain.",
     "retryScheduledLine": "Aprobado. Se ha programado un reintento de registro.",
     "passedTitle": "🎉 ¡Felicitaciones! ¡Aprobaste!",
     "passedDescription": "Alcanzaste la puntuación mínima del 70%",

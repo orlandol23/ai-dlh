@@ -20,6 +20,7 @@
     "chainEyebrow": "オンチェーン",
     "nextEyebrow": "次の操作",
     "hintNotStarted": "クイズで70%以上を取り、Sepoliaに記録しましょう。",
+    "hintNotRecorded": "この受験はスコアにのみ反映されます。各モジュールがSepoliaに記録されるのは一度だけです。",
     "hintBelow": "クイズを再受験して70%の基準に到達しましょう。",
     "hintPending": "ページを離れてもキューの処理は続きます。",
     "hintRetry": "再試行が予定されています。ここで状態を確認できます。",

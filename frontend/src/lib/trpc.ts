@@ -1,8 +1,10 @@
 import { createTRPCReact } from '@trpc/react-query';
-import { httpBatchLink } from '@trpc/client';
+import { httpBatchLink, splitLink } from '@trpc/client';
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '../../../server/routers';
 import superjson from 'superjson';
+import { guestLink, isAnsweredLocally } from '@/guest/link';
+import { useAuthStore } from '@/store/authStore';
 
 /**
  * Create tRPC React hooks
@@ -37,12 +39,17 @@ export const createTRPCClient = () => {
   return trpc.createClient({
     transformer: superjson,
     links: [
-      httpBatchLink({
-        url: import.meta.env.VITE_API_URL || 'http://localhost:3000/trpc',
-        headers() {
-          const token = readAuthToken();
-          return token ? { authorization: `Bearer ${token}` } : {};
-        },
+      splitLink({
+        condition: (operation) =>
+          isAnsweredLocally(operation, useAuthStore.getState().isGuest),
+        true: guestLink,
+        false: httpBatchLink({
+          url: import.meta.env.VITE_API_URL || 'http://localhost:3000/trpc',
+          headers() {
+            const token = readAuthToken();
+            return token ? { authorization: `Bearer ${token}` } : {};
+          },
+        }),
       }),
     ],
   });

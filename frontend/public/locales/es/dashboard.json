@@ -82,6 +82,7 @@
       "queued": "en cola",
       "retryScheduled": "reintento programado",
       "failed": "fallo: requiere atención",
+      "notRecorded": "aprobado, sin registro",
       "belowThreshold": "menos del 70%"
     },
     "eyebrow": "Cronología",

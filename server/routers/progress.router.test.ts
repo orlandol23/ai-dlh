@@ -476,6 +476,15 @@ describe('progress.submitQuiz on-chain payout farming guard (security P2)', () =
   });
 });
 
+describe('progress.getModuleProgress', () => {
+  it('returns null, not undefined, for a module without attempts', async () => {
+    // TanStack Query turns an undefined result into a failed query.
+    mocks.progressFindFirst.mockResolvedValue(undefined);
+
+    await expect(callerForUser(1).getModuleProgress({ moduleId: 1 })).resolves.toBeNull();
+  });
+});
+
 describe('progress.getUserProgress — joined module carries no answer key', () => {
   beforeEach(() => {
     vi.clearAllMocks();

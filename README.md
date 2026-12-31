@@ -11,27 +11,26 @@ A full-stack Web3 learning platform: generative AI builds a study module on dema
 ![React](https://img.shields.io/badge/React-18-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6)
 ![tRPC](https://img.shields.io/badge/tRPC-10-398CCB)
-![Tests](https://img.shields.io/badge/tests-283%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-329%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 > ### 🔗 The fastest way to inspect this project
 >
 > **[Read the contract on Etherscan](https://sepolia.etherscan.io/address/0x3C399AdD53c70DC828db096d6b953757494427CE#code)** — [`0x3C399AdD53c70DC828db096d6b953757494427CE`](https://sepolia.etherscan.io/address/0x3C399AdD53c70DC828db096d6b953757494427CE) on Sepolia, deployed with **verified source**. No wallet, no signup, no clone, and nothing that can go offline. The two `recordCompletion` transactions on it were placed by the queue described below, so it is also the pipeline's own receipt.
 
-**🔗 Live demo:** **[ai-dlh.vercel.app](https://ai-dlh.vercel.app)**
+**🔗 Live demo, no wallet needed:** **[ai-dlh.vercel.app/demo](https://ai-dlh.vercel.app/demo)** opens a short lesson and its quiz, about two minutes in all.
 
-Two caveats worth knowing before you click, because both are deliberate trade-offs rather than bugs:
+Two things worth knowing before you click:
 
-- **It requires MetaMask.** Login is a wallet signature, so without an injected wallet the app stops at the connect screen. The screenshots below show what is behind it.
-- **The backend may be temporarily unavailable.** The API runs against serverless Postgres on a free tier with a monthly compute allowance. When that allowance is exhausted the database refuses connections until it resets, and the API goes down with it — the frontend still loads, but anything that needs data will fail. The contract link above is the artefact that never has this problem.
+- **Guest mode is the interface, not the pipeline.** It runs on recorded lessons, entirely in your browser: no account, no AI call, nothing on-chain, and the progress is erased when the tab closes. Generating your own module and recording a pass on Sepolia need MetaMask, because login is a wallet signature. See [Guest mode](#guest-mode-the-same-screens-without-the-server).
+- **The backend may be temporarily unavailable.** The API runs against serverless Postgres on a free tier with a monthly compute allowance. When that allowance is exhausted the database refuses connections until it resets, and the API goes down with it — wallet login and anything that needs data will fail. Guest mode and the contract link above do not depend on it.
 
 ---
 
 ## Screenshots
 
-The live demo is gated behind a wallet connection, so these show the screens
-that a reviewer without MetaMask cannot reach. The public certificate page is
-the one exception — it needs no wallet and can be opened directly.
+These show a wallet session, with modules generated on demand and results
+recorded on-chain. Guest mode opens the same screens with the sample lessons.
 
 The data in them is sample data, not real users.
 
@@ -131,6 +130,26 @@ Rename a procedure or change a return shape on the server and the frontend fails
 
 ---
 
+### Guest mode: the same screens without the server
+
+That type is also what makes guest mode small. The pages call the same procedures in both cases, and a tRPC link decides who answers:
+
+```ts
+// frontend/src/lib/trpc.ts
+splitLink({
+  condition: (operation) => isAnsweredLocally(operation, useAuthStore.getState().isGuest),
+  true: guestLink,          // recorded course, in the browser
+  false: httpBatchLink(...) // the API
+})
+```
+
+- **The contract is enforced by the compiler.** The local answers are typed with the server's own inputs and outputs, so changing a procedure on the server breaks guest mode at build time instead of silently.
+- **It fails closed.** Only wallet login and the public certificate lookup leave the browser. Any other procedure is refused in a guest session, including ones that do not exist yet, so a guest can never spend an AI call or gas.
+- **It erases itself.** The session lives in `sessionStorage`, which the browser clears with the tab, and a guest never overwrites a wallet session open in another tab.
+- **It has one honest difference.** The sample quizzes ship with their answer key, because there is no server in the loop. That is acceptable only because a guest pass is worth nothing: it is never paid and never recorded. Generated modules keep the guarantees described below.
+
+The reasoning, and why it is not a temporary row in Postgres, is in [ADR-0007](docs/adr/0007-guest-mode-in-the-browser.md).
+
 ## AI layer: multi-provider with failover
 
 Content generation is not tied to a single vendor. A router picks the provider and falls back **across vendors** when one fails:
@@ -145,7 +164,7 @@ The response shape is validated with Zod regardless of provider, and the module 
 
 ### Quiz integrity: graded server-side, in three layers
 
-The answer key never reaches the browser:
+The answer key of a generated module never reaches the browser:
 
 1. **Sanitized output.** Every module egress point strips `correctAnswer` and `explanation`; the public type is literally `Pick<QuizQuestion, 'question' | 'options'>`.
 2. **Per-question reveal.** After grading, the correct answer comes back **only for the questions the user already got right**, even on a passing attempt. Passing does not unlock the full key.
@@ -210,15 +229,15 @@ npm run db:push                  # apply the schema
 npm run dev                      # frontend on :5173, backend on :3000
 ```
 
-There is no Docker setup and no mock mode: a real database, a real RPC endpoint and a real API key are needed to run the full flow.
+To look at the interface only, run `npm run dev:frontend` and open `/demo`: guest mode needs none of the variables above. The full flow has no Docker setup and no mock mode: it needs a real database, a real RPC endpoint and a real API key.
 
 ## Tests
 
-283 tests pass across the three workspaces. Run each one directly:
+329 tests pass across the three workspaces. Run each one directly:
 
 ```bash
-cd server    && npx vitest run     # 194 tests, 15 files
-cd frontend  && npx vitest run     #  66 tests,  7 files
+cd server    && npx vitest run     # 195 tests, 15 files
+cd frontend  && npx vitest run     # 111 tests, 13 files
 cd contracts && npx hardhat test   #  23 tests
 ```
 
@@ -242,7 +261,7 @@ Measured by building the commit before the change and the current HEAD with the 
 
 ## Project status
 
-**Working:** wallet-signature auth, AI module generation with cross-vendor failover, server-side quiz grading, the asynchronous on-chain write queue with retry and idempotency, VARK learning-style adaptation, public certificate page, progress dashboard, internationalization scaffolding for 6 locales, Sentry instrumentation (activates when a DSN is set).
+**Working:** guest mode without a wallet, wallet-signature auth, AI module generation with cross-vendor failover, server-side quiz grading, the asynchronous on-chain write queue with retry and idempotency, VARK learning-style adaptation, public certificate page, progress dashboard, internationalization scaffolding for 6 locales, Sentry instrumentation (activates when a DSN is set).
 
 **Not built yet:** user profiles, rankings and badges, PWA support.
 
@@ -252,6 +271,7 @@ Stated explicitly, because a portfolio that hides its edges is not worth reading
 
 - **The frontend and the API are deployed separately.** The frontend runs on Vercel, the backend on Railway, and the contract lives on Sepolia. The frontend reaches the API through `VITE_API_URL`, which is baked in at build time, so a frontend redeploy is required whenever the API URL changes.
 - **The contract writes custodially.** Completions are recorded under the backend wallet's address, not the learner's, so a per-user on-chain read would return empty. The UI reads queue status and the transaction hash from Postgres instead. Per-user on-chain reads will only make sense once the ERC-5192 redesign puts records under the learner's own wallet.
+- **Guest mode does not exercise the backend.** It shows the interface with recorded lessons in English and Portuguese; the AI generation, the server-side grading and the on-chain queue only run in a wallet session.
 - **Rate limiting is in-memory.** It is per-instance and resets on redeploy. That is a deliberate trade-off for a single-instance deployment and needs Redis before scaling horizontally.
 - **The database is a free-tier serverless Postgres with a monthly compute allowance.** When it is exhausted the database refuses connections until the allowance resets, and the API is down for the remainder of the month. The queue worker is event-driven precisely so an idle deployment wakes the database only a handful of times a day (the safety-net poll); the allowance is a free-tier constraint, not an architectural one. Two operational corollaries: point uptime monitors at `/healthz` (no I/O), never at `/health`, whose database probe would keep the compute awake around the clock; and treat any unexplained allowance burn as "something is waking the database" — the provider's monitoring dashboard shows compute-active periods, which reveal the wakeup cadence and therefore the culprit.
 - **Translations are partly machine-generated.** English and Brazilian Portuguese are human-written; Spanish, French, Japanese and Arabic are machine-translated and flagged in the source as pending human review.

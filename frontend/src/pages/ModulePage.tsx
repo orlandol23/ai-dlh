@@ -10,6 +10,7 @@ import { buildQuizReview } from '@/lib/quiz-review';
 import { ModuleContextRow } from '@/components/module/ModuleContextRow';
 import { ModuleDesk } from '@/components/module/ModuleDesk';
 import { EvidenceRail } from '@/components/module/EvidenceRail';
+import { GuestResultNote } from '@/components/module/GuestResultNote';
 import { QuizView } from '@/components/module/QuizView';
 import { ResultView } from '@/components/module/ResultView';
 import { resolveModuleEvidence } from '@/components/module/module-evidence';
@@ -61,9 +62,9 @@ const CHAIN_IN_PROGRESS = ['pending', 'processing', 'failed'];
 export const ModulePage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { t } = useTranslation(['module', 'quiz', 'common', 'dashboard']);
+  const { t } = useTranslation(['module', 'quiz', 'common', 'dashboard', 'guest']);
   const moduleId = parseInt(id || '0');
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
 
   const [showQuiz, setShowQuiz] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
@@ -297,8 +298,8 @@ export const ModulePage = () => {
 
   // The record created by THIS submission — getModuleProgress returns the
   // most recent record for the module, so once the post-submit invalidation
-  // refetches, its id matches quizResult.recordId. Until then a passing
-  // submission is, by definition, still pending on-chain.
+  // refetches, its id matches quizResult.recordId. Until then the status the
+  // submission itself returned stands.
   const submittedRecord =
     quizResult && progress && progress.id === quizResult.recordId ? progress : null;
   // When the module's on-chain reward was already claimed by an earlier pass
@@ -306,7 +307,7 @@ export const ModulePage = () => {
   // status UI and show the "already recorded" note instead.
   const chainStatus =
     quizResult?.passed && !quizResult.alreadyRecorded
-      ? submittedRecord?.blockchainStatus ?? 'pending'
+      ? submittedRecord?.blockchainStatus ?? quizResult.blockchainStatus
       : null;
   const confirmedTxHash =
     chainStatus === 'confirmed' ? submittedRecord?.transactionHash ?? null : null;
@@ -328,6 +329,11 @@ export const ModulePage = () => {
   const reviewItems = quizResult
     ? buildQuizReview(quizData, selectedAnswers, quizResult.review)
     : [];
+  // A guest attempt never goes on-chain, so the rail must not promise it.
+  const guestHints: Partial<Record<RegistrationState, string>> = {
+    noAttempt: t('guest:notStarted'),
+    notRecorded: t('guest:withWallet'),
+  };
   // VARK profile influence — read from the already-authenticated user; no
   // new query or payload.
   const learningStyleName = user?.learningStyle
@@ -388,6 +394,7 @@ export const ModulePage = () => {
             reviewItems={reviewItems}
             registrationState={resultRegistration}
             transactionHash={confirmedTxHash}
+            registrationNote={isGuest && <GuestResultNote />}
             canRetry={resultRegistration === 'failedNeedsAttention'}
             retryDisabled={retryMutation.isLoading || !submittedRecord}
             onRetry={() => {
@@ -409,6 +416,7 @@ export const ModulePage = () => {
                 evidence={evidence}
                 transactionHash={progress?.transactionHash ?? null}
                 learningStyleName={learningStyleName}
+                hint={isGuest ? guestHints[evidence.state] : undefined}
                 onRetry={
                   evidence.state === 'failedNeedsAttention' && progress
                     ? () => retryMutation.mutate({ recordId: progress.id })

@@ -1,0 +1,13 @@
+{
+  "cta": "Essayer sans portefeuille",
+  "ctaNote": "Le mode invité ne demande ni compte ni extension : une courte leçon et son quiz, en 2 minutes environ. Tout est effacé à la fermeture de l'onglet.",
+  "badge": "Invité",
+  "exit": "Quitter le mode invité",
+  "banner": "Mode invité : leçons d'exemple, rien n'est envoyé sur la blockchain et votre progression est effacée à la fermeture de cet onglet.",
+  "generatorDescription": "Générer un module est un appel d'IA payant, il faut donc un portefeuille. Les leçons d'exemple sont gratuites.",
+  "sampleLessons": "Leçons d'exemple",
+  "ledgerDescription": "Quiz corrigés, du plus récent au plus ancien. En mode invité, ils restent dans cet onglet.",
+  "noAttempts": "Aucune tentative. Ouvrez une leçon d'exemple pour commencer.",
+  "notStarted": "Validez le quiz à 70 % ou plus. En mode invité, le résultat reste dans cet onglet.",
+  "withWallet": "Avec un portefeuille connecté, cette réussite serait mise en file et enregistrée sur Sepolia."
+}

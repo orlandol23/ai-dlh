@@ -31,6 +31,7 @@
       "queued": "queued",
       "retryScheduled": "retry scheduled",
       "failed": "failed — needs attention",
+      "notRecorded": "passed, not recorded",
       "belowThreshold": "below 70%"
     },
     "relationPassed": "passed (threshold 70%)",

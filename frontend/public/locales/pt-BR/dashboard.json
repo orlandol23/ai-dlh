@@ -31,6 +31,7 @@
       "queued": "na fila",
       "retryScheduled": "nova tentativa agendada",
       "failed": "falhou — precisa de atenção",
+      "notRecorded": "aprovado, sem registro",
       "belowThreshold": "abaixo de 70%"
     },
     "relationPassed": "aprovado (limiar de 70%)",

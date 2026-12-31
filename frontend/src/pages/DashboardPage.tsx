@@ -18,6 +18,7 @@ import { Sparkline } from '@/components/molecules/Sparkline';
 import { AchievementsGrid } from '@/components/molecules/AchievementsGrid';
 import { OnChainTimeline } from '@/components/molecules/OnChainTimeline';
 import { OnboardingTour } from '@/components/molecules/OnboardingTour';
+import { GuestGeneratorNotice } from '@/components/dashboard/GuestGeneratorNotice';
 import { StatBand } from '@/components/dashboard/StatBand';
 import { toast } from '@/components/molecules/Toaster';
 import { useAuth } from '@/hooks/useAuth';
@@ -59,8 +60,8 @@ function QueryErrorRow({
 
 export const DashboardPage = () => {
   const navigate = useNavigate();
-  const { t, i18n } = useTranslation(['dashboard', 'common', 'auth', 'vark']);
-  const { user } = useAuth();
+  const { t, i18n } = useTranslation(['dashboard', 'common', 'auth', 'vark', 'guest']);
+  const { user, isGuest } = useAuth();
   const [topic, setTopic] = useState('');
   const [level, setLevel] = useState<'beginner' | 'intermediate' | 'advanced'>('beginner');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -219,7 +220,7 @@ export const DashboardPage = () => {
                       {
                         label: t('dashboard:stats.modules.eyebrow'),
                         value: String(stats?.modulesGenerated ?? 0),
-                        sub: t('dashboard:stats.modules.label'),
+                        sub: isGuest ? t('guest:sampleLessons') : t('dashboard:stats.modules.label'),
                       },
                       {
                         label: t('dashboard:stats.quizzes.eyebrow'),
@@ -260,7 +261,7 @@ export const DashboardPage = () => {
                 {t('dashboard:ledger.title')}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {t('dashboard:ledger.description')}
+                {isGuest ? t('guest:ledgerDescription') : t('dashboard:ledger.description')}
               </p>
               <div className="mt-4">
                 {progressQuery.isLoading ? (
@@ -282,7 +283,10 @@ export const DashboardPage = () => {
                     retryLabel={t('dashboard:errors.retry')}
                   />
                 ) : (
-                  <OnChainTimeline records={progress ?? []} />
+                  <OnChainTimeline
+                    records={progress ?? []}
+                    emptyHint={isGuest ? t('guest:noAttempts') : undefined}
+                  />
                 )}
               </div>
             </section>
@@ -313,7 +317,10 @@ export const DashboardPage = () => {
                     retryLabel={t('dashboard:errors.retry')}
                   />
                 ) : (
-                  <Sparkline points={sparklinePoints} />
+                  <Sparkline
+                    points={sparklinePoints}
+                    emptyHint={isGuest ? t('guest:noAttempts') : undefined}
+                  />
                 )}
               </div>
             </section>
@@ -325,6 +332,9 @@ export const DashboardPage = () => {
         {/* Generator — the persistent next action. Panel because it is an
                 interactive working region (v3 §4); the rail holds no other
                 panels. */}
+            {isGuest ? (
+              <GuestGeneratorNotice />
+            ) : (
             <Card data-onboarding="generator">
             <CardHeader>
               <p className="eyebrow">{t('dashboard:generator.eyebrow')}</p>
@@ -400,6 +410,7 @@ export const DashboardPage = () => {
 
               </CardContent>
             </Card>
+            )}
 
             {/* Not-attempted study units — rows with neutral metadata
                 (topic · level · time); the teal left rule marks "generated,
@@ -510,7 +521,8 @@ export const DashboardPage = () => {
           </aside>
         </div>
       </main>
-      <OnboardingTour />
+      {/* The tour introduces the generator, which a guest does not have. */}
+      {!isGuest && <OnboardingTour />}
     </div>
   );
 };

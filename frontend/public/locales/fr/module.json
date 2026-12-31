@@ -20,6 +20,7 @@
     "chainEyebrow": "Sur la chaîne",
     "nextEyebrow": "Prochaine action",
     "hintNotStarted": "Validez le quiz à 70 % ou plus pour l'enregistrer sur Sepolia.",
+    "hintNotRecorded": "Cette tentative ne compte que pour votre score. Chaque module est enregistré une seule fois sur Sepolia.",
     "hintBelow": "Refaites le quiz pour atteindre le seuil de 70 %.",
     "hintPending": "La file continue même si vous quittez cette page.",
     "hintRetry": "Un nouvel essai est programmé : suivez l'état ici.",

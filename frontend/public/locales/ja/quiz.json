@@ -20,6 +20,7 @@
     "outcomeEyebrow": "結果",
     "registrationEyebrow": "記録",
     "queuedLine": "合格しました。記録はキューに入りました。",
+    "notRecordedLine": "合格しました。この受験はブロックチェーンに記録されていません。",
     "retryScheduledLine": "合格しました。記録の再試行が予定されています。",
     "passedTitle": "🎉 おめでとうございます!合格です!",
     "passedDescription": "最低スコア70%に到達しました",

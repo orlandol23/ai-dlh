@@ -52,6 +52,7 @@ function shortHash(hash: string): string {
  *   processing | failed  → registering (a transient failure still retries —
  *                          same mapping as ModulePage's CHAIN_IN_PROGRESS)
  *   failed_permanent     → failed — needs attention
+ *   passed + none        → not recorded (this attempt enqueued nothing)
  *   score < 70           → below threshold
  *
  * Preserved behaviour: newest-first ordering, stretched-link navigation,
@@ -112,6 +113,7 @@ export const OnChainTimeline = ({
           queued: t('timeline.state.queued'),
           retryScheduled: t('timeline.state.retryScheduled'),
           failedNeedsAttention: t('timeline.state.failed'),
+          notRecorded: t('timeline.state.notRecorded'),
           belowThreshold: t('timeline.state.belowThreshold'),
           noAttempt: t('timeline.state.belowThreshold'),
         };

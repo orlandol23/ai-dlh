@@ -129,6 +129,11 @@ describe('spendDailyAllowance', () => {
 });
 
 describe('ai.generateModule under the daily limit', () => {
+  /** What the client receives, error included, after superjson. */
+  interface ErrorBody {
+    error: { json: { message: string; data: Record<string, unknown> } };
+  }
+
   async function generateOverHttp(preferredTier = 'default') {
     const response = await fetchRequestHandler({
       endpoint: '/trpc',
@@ -141,7 +146,7 @@ describe('ai.generateModule under the daily limit', () => {
       createContext: () =>
         ({ user: { id: 1, preferredTier, learningStyle: null }, req: { headers: {} } }) as never,
     });
-    return { status: response.status, body: await response.json() };
+    return { status: response.status, body: (await response.json()) as ErrorBody };
   }
 
   const paidCalls = () => mocks.gemini.mock.calls.length + mocks.claude.mock.calls.length;

@@ -33,17 +33,15 @@ The live demo is gated behind a wallet connection, so these show the screens
 that a reviewer without MetaMask cannot reach. The public certificate page is
 the one exception — it needs no wallet and can be opened directly.
 
-| Screen | Route | Image |
-|---|---|---|
-| **Landing** — what the app does, before connecting | `/` | `docs/screenshots/p1-1-landing-desktop-1440.png` |
-| **Dashboard** — progress, generated modules, on-chain status | `/dashboard` | `docs/screenshots/p1-2-dashboard-populated-1440-light.png` |
-| **Module + quiz** — generated content, server-graded quiz | `/module/:id` | `docs/screenshots/p1-3-module-quiz-desktop-1440.png` |
-| **Certificate** — public, no wallet needed (unknown hash shown) | `/cert/:hash` | `docs/screenshots/p2-1-cert-invalid-desktop-1440.png` |
+The data in them is sample data, not real users.
 
-![Landing](docs/screenshots/p1-1-landing-desktop-1440.png)
-![Dashboard](docs/screenshots/p1-2-dashboard-populated-1440-light.png)
-![Module and quiz](docs/screenshots/p1-3-module-quiz-desktop-1440.png)
-![Public certificate, unknown hash](docs/screenshots/p2-1-cert-invalid-desktop-1440.png)
+**Dashboard** (`/dashboard`): progress, generated modules and on-chain status.
+
+![Dashboard with sample attempts](docs/screenshots/p1-2-dashboard-populated-1440-light.png)
+
+**Quiz** (`/module/:id`): graded on the server, so the answer key never reaches the browser.
+
+![Quiz question with four options](docs/screenshots/p1-3-module-quiz-desktop-1440.png)
 
 ---
 

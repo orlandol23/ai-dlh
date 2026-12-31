@@ -1,0 +1,13 @@
+{
+  "cta": "Probar sin cartera",
+  "ctaNote": "El modo invitado no pide cuenta ni extensión: una lección corta y su quiz, en unos 2 minutos. Todo se borra al cerrar la pestaña.",
+  "badge": "Invitado",
+  "exit": "Salir del modo invitado",
+  "banner": "Modo invitado: lecciones de ejemplo, nada va a la blockchain y tu progreso se borra al cerrar esta pestaña.",
+  "generatorDescription": "Generar un módulo es una llamada de IA de pago, por eso requiere una cartera. Las lecciones de ejemplo son gratis.",
+  "sampleLessons": "Lecciones de ejemplo",
+  "ledgerDescription": "Quizzes corregidos, del más reciente al más antiguo. En modo invitado se quedan en esta pestaña.",
+  "noAttempts": "Aún no hay intentos. Abre una lección de ejemplo para empezar.",
+  "notStarted": "Aprueba el quiz con 70% o más. En modo invitado el resultado se queda en esta pestaña.",
+  "withWallet": "Con una cartera conectada, este aprobado entraría en la cola y se registraría en Sepolia."
+}

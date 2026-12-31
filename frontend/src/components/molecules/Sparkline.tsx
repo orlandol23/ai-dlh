@@ -7,6 +7,7 @@ interface SparklineProps {
   points: SparklinePoint[];
   height?: number;
   className?: string;
+  emptyHint?: string;
 }
 
 const PAD_X = 6;
@@ -18,7 +19,7 @@ const PAD_Y = 8;
  * No area fill, no gradient, no animated drawing (v3 §10: the line renders
  * settled). Props and score math unchanged.
  */
-export const Sparkline = ({ points, height = 96, className }: SparklineProps) => {
+export const Sparkline = ({ points, height = 96, className, emptyHint }: SparklineProps) => {
   const { t } = useTranslation('dashboard');
   const width = 480;
   const usableW = width - PAD_X * 2;
@@ -56,7 +57,7 @@ export const Sparkline = ({ points, height = 96, className }: SparklineProps) =>
           {t('sparkline.empty.title')}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          {t('sparkline.empty.hint')}{' '}
+          {emptyHint ?? t('sparkline.empty.hint')}{' '}
           <span className="font-mono inline-block rtl:rotate-180" aria-hidden="true">←</span>
         </p>
       </div>

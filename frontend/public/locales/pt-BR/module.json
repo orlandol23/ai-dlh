@@ -20,6 +20,7 @@
     "chainEyebrow": "On-chain",
     "nextEyebrow": "Próxima ação",
     "hintNotStarted": "Faça o quiz com 70% ou mais para registrar na Sepolia.",
+    "hintNotRecorded": "Esta tentativa conta só para sua pontuação. Cada módulo é registrado na Sepolia uma única vez.",
     "hintBelow": "Refazer o quiz para alcançar o limite de 70%.",
     "hintPending": "A fila continua mesmo se você sair desta página.",
     "hintRetry": "Uma nova tentativa foi agendada — acompanhe o status aqui.",

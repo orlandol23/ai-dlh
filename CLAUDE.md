@@ -59,12 +59,12 @@ Run each workspace directly — the root `npm test` covers only contracts and
 backend:
 
 ```bash
-cd server    && npx vitest run   # 194 tests, 15 files
-cd frontend  && npx vitest run   #  66 tests,  7 files
+cd server    && npx vitest run   # 195 tests, 15 files
+cd frontend  && npx vitest run   # 111 tests, 13 files
 cd contracts && npx hardhat test #  23 tests
 ```
 
-Total: 283 tests. Keep the counts in `README.md` in sync when tests are added.
+Total: 329 tests. Keep the counts in `README.md` in sync when tests are added.
 
 ## Lint and build
 
@@ -127,6 +127,10 @@ lint step), on every push and pull request.
   parse, and must keep splitting it on the account nonce: equal means nothing
   was sent, past means the record parks for a human. Never resend on a fresh
   nonce there.
+- Guest mode (`frontend/src/guest/`) answers tRPC calls in the browser. A new
+  procedure is refused there until `procedures.ts` answers it; never add one
+  that spends money to `PUBLIC_PROCEDURES`. Grading mirrors
+  `progress.submitQuiz`, so change both together. See ADR-0007.
 - `contracts/` needs to download the `solc` binary on first compile; restricted
   networks will fail there.
 

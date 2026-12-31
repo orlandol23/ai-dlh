@@ -5,6 +5,7 @@ import { Button } from '@/components/atoms/Button';
 import { ThemeToggle } from '@/components/atoms/ThemeToggle';
 import { LanguageSelector } from '@/components/molecules/LanguageSelector';
 import { useAuth } from '@/hooks/useAuth';
+import { ETHERSCAN_CONTRACT_URL } from '@/lib/utils';
 
 /**
  * HomePage — landing composition C1 (docs/DESIGN-SYSTEM.md §4).
@@ -14,30 +15,22 @@ import { useAuth } from '@/hooks/useAuth';
  * and the four pipeline steps as numbered editorial rules. No feature
  * tiles, no gradients, no emoji-as-icons.
  *
- * Preserved behaviour: authenticated visitors are redirected to
- * /dashboard; the wallet connection flow (useAuth) is untouched.
+ * Preserved behaviour: visitors with a wallet session are redirected to
+ * /dashboard; the wallet connection flow (useAuth) is untouched. A guest may
+ * stay here, since this is where they can connect a wallet.
  */
-
-/**
- * The contract the on-chain queue writes to — deployed with verified
- * source on Sepolia and cited in the README as the live receipt
- * artefact. A direct /cert/:hash link needs a live transaction hash
- * the repository does not pin, so the landing links the contract.
- */
-const ETHERSCAN_CONTRACT_URL =
-  'https://sepolia.etherscan.io/address/0x3C399AdD53c70DC828db096d6b953757494427CE';
 
 export const HomePage = () => {
   const navigate = useNavigate();
-  const { t } = useTranslation(['home', 'common', 'auth']);
-  const { isAuthenticated, isConnecting, connectWallet } = useAuth();
+  const { t } = useTranslation(['home', 'common', 'auth', 'guest']);
+  const { isAuthenticated, isGuest, isConnecting, connectWallet } = useAuth();
 
   // Redirect to dashboard if already authenticated (pre-existing behaviour).
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !isGuest) {
       navigate('/dashboard');
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, isGuest, navigate]);
 
   // Illustrative ledger rows — states the pipeline really produces
   // (recorded / registering / below threshold), never live data.
@@ -106,7 +99,7 @@ export const HomePage = () => {
             <h1 className="mt-3 max-w-[26ch] font-display text-4xl font-bold leading-[1.1] tracking-tight text-foreground md:text-5xl">
               {t('home:statement')}
             </h1>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <Button
                 size="lg"
                 onClick={connectWallet}
@@ -114,6 +107,14 @@ export const HomePage = () => {
                 className="w-full sm:w-auto"
               >
                 {isConnecting ? t('auth:connecting') : t('auth:connectWallet')}
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => navigate('/demo')}
+                className="w-full sm:w-auto"
+              >
+                {t('guest:cta')}
               </Button>
               <a
                 href={ETHERSCAN_CONTRACT_URL}
@@ -126,6 +127,7 @@ export const HomePage = () => {
               </a>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">{t('home:metamaskNote')}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t('guest:ctaNote')}</p>
           </div>
 
           <aside

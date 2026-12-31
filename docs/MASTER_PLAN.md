@@ -25,6 +25,7 @@ _Updated: 2026-09-07_
 | Outside the plan: queue journal (send/wait split, nonce recovery), dead endpoints removed, docs in English | ✅ | [#36](https://github.com/orlandol23/ai-dlh/pull/36) |
 | Audit 2026-09, block 1: logger cannot crash the caller or leak a key; Slither gate real; CI read-only token | ✅ | [#37](https://github.com/orlandol23/ai-dlh/pull/37) |
 | Audit 2026-09, block 2: fenced queue transitions, sign → journal → broadcast, lock as a DB-enforced pair | 🔄 open | [#38](https://github.com/orlandol23/ai-dlh/pull/38) |
+| Outside the plan: guest mode at `/demo`, no wallet and no server ([ADR-0007](./adr/0007-guest-mode-in-the-browser.md)) | 🔄 open | GUESTPR |
 | Phase 0b: hardening before Phase 1 (see "Plan review, 2026-09-07") | ⬜ | none |
 | Phase 1: A1–A7 | ⬜ | none |
 | Phase 2: B1–B7 | ⬜ | none |

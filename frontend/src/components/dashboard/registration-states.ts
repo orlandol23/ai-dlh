@@ -12,6 +12,7 @@ export type RegistrationState =
   | 'queued'
   | 'retryScheduled'
   | 'failedNeedsAttention'
+  | 'notRecorded'
   | 'belowThreshold'
   | 'noAttempt';
 
@@ -48,6 +49,11 @@ const TONES: Record<RegistrationState, MarkerTone> = {
     className: 'bg-error-bg text-error-fg border-error-border',
     gutterClassName: 'border-s-error',
   },
+  notRecorded: {
+    glyph: '○',
+    className: 'bg-muted text-foreground border-border',
+    gutterClassName: 'border-s-border-strong',
+  },
   belowThreshold: {
     glyph: '·',
     className: 'bg-muted text-muted-foreground border-border',
@@ -78,6 +84,9 @@ export function ledgerGutterClass(state: RegistrationState): string {
  * below-threshold attempt must never render as "registering"):
  *   score < 70                          → belowThreshold (always wins)
  *   score ≥ 70 + confirmed + tx hash    → recorded
+ *   score ≥ 70 + none                   → notRecorded (nothing was enqueued:
+ *                                         a repeat pass of a module already
+ *                                         recorded, or a guest attempt)
  *   score ≥ 70 + pending                → queued
  *   score ≥ 70 + processing             → registering
  *   score ≥ 70 + failed                 → retryScheduled
@@ -93,6 +102,8 @@ export function resolveRegistrationState(
   if (score < 70) return 'belowThreshold';
   if (blockchainStatus === 'confirmed' && !!transactionHash) return 'recorded';
   switch (blockchainStatus) {
+    case 'none':
+      return 'notRecorded';
     case 'pending':
       return 'queued';
     case 'processing':

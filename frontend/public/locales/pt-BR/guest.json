@@ -1,0 +1,13 @@
+{
+  "cta": "Experimentar sem carteira",
+  "ctaNote": "O modo visitante não pede conta nem extensão: uma lição curta e o quiz, em cerca de 2 minutos. Tudo se apaga quando você fecha a aba.",
+  "badge": "Visitante",
+  "exit": "Sair do modo visitante",
+  "banner": "Modo visitante: lições de exemplo, nada vai para a blockchain e seu progresso se apaga quando você fecha esta aba.",
+  "generatorDescription": "Gerar um módulo é uma chamada paga de IA, por isso exige carteira. As lições de exemplo são grátis.",
+  "sampleLessons": "Lições de exemplo",
+  "ledgerDescription": "Quizzes corrigidos, mais recentes primeiro. No modo visitante eles ficam só nesta aba.",
+  "noAttempts": "Nenhuma tentativa ainda. Abra uma lição de exemplo para começar.",
+  "notStarted": "Faça o quiz com 70% ou mais para ser aprovado. No modo visitante o resultado fica só nesta aba.",
+  "withWallet": "Com uma carteira conectada, esta aprovação entraria na fila e seria registrada na Sepolia."
+}

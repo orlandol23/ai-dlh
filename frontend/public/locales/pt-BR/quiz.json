@@ -24,6 +24,7 @@
     "failedTitle": "Abaixo do limite de 70%.",
     "failedDescription": "Sua pontuação foi salva.",
     "queuedLine": "Aprovado. Registro na fila.",
+    "notRecordedLine": "Aprovado. Esta tentativa não foi registrada na blockchain.",
     "retryScheduledLine": "Aprovado. Uma nova tentativa de registro foi agendada.",
     "onChainBadge": "ON-CHAIN",
     "onChainTitle": "Registrado na Sepolia. Hash da transação disponível.",

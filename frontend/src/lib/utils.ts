@@ -41,6 +41,15 @@ export function getEtherscanUrl(txHash: string, network: string = 'sepolia'): st
 }
 
 /**
+ * The contract the on-chain queue writes to — deployed with verified
+ * source on Sepolia and cited in the README as the live receipt
+ * artefact. A direct /cert/:hash link needs a live transaction hash
+ * the repository does not pin, so the public screens link the contract.
+ */
+export const ETHERSCAN_CONTRACT_URL =
+  'https://sepolia.etherscan.io/address/0x3C399AdD53c70DC828db096d6b953757494427CE';
+
+/**
  * Copy text to clipboard
  */
 export async function copyToClipboard(text: string): Promise<boolean> {

@@ -37,6 +37,7 @@ export interface ModuleEvidence {
  *   no attempt            → noAttempt
  *   score < 70            → belowThreshold (delegated — never "registering")
  *   confirmed + tx hash   → recorded
+ *   passed + none         → notRecorded
  *   pending               → queued
  *   processing            → registering
  *   failed                → retryScheduled

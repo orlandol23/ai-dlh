@@ -25,7 +25,7 @@ declare global {
  */
 export const useAuth = () => {
   const [isConnecting, setIsConnecting] = useState(false);
-  const { user, setUser, setToken, logout } = useAuthStore();
+  const { user, isGuest, startWalletSession, logout } = useAuthStore();
   const { t } = useTranslation('auth');
   const loginMutation = trpc.auth.login.useMutation();
 
@@ -50,8 +50,7 @@ export const useAuth = () => {
         message,
       });
 
-      setToken(result.token);
-      setUser(result.user);
+      startWalletSession(result);
 
       return result;
 
@@ -82,6 +81,7 @@ export const useAuth = () => {
     user,
     isConnecting,
     isAuthenticated: !!user,
+    isGuest,
     connectWallet,
     disconnectWallet,
     logout: disconnectWallet,

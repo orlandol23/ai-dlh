@@ -38,6 +38,10 @@ describe('resolveRegistrationState — score priority over blockchainStatus', ()
     );
   });
 
+  it('maps a pass that enqueued nothing to notRecorded, not to a pulsing registering', () => {
+    expect(resolveRegistrationState(88, 'none')).toBe('notRecorded');
+  });
+
   it('never returns registering for below-threshold scores', () => {
     for (const status of ['none', 'pending', 'processing', 'failed', 'failed_permanent']) {
       expect(resolveRegistrationState(0, status)).not.toBe('registering');

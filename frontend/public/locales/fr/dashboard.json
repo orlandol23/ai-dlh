@@ -82,6 +82,7 @@
       "queued": "en file d'attente",
       "retryScheduled": "nouvel essai programmé",
       "failed": "échec — intervention requise",
+      "notRecorded": "validé, non enregistré",
       "belowThreshold": "moins de 70 %"
     },
     "eyebrow": "Chronologie",

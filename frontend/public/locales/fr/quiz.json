@@ -20,6 +20,7 @@
     "outcomeEyebrow": "Résultat",
     "registrationEyebrow": "Enregistrement",
     "queuedLine": "Réussite. L'enregistrement est en file d'attente.",
+    "notRecordedLine": "Réussite. Cette tentative n'a pas été enregistrée sur la blockchain.",
     "retryScheduledLine": "Réussite. Un nouvel essai d'enregistrement est programmé.",
     "passedTitle": "🎉 Félicitations ! Quiz validé !",
     "passedDescription": "Vous avez atteint le score minimum de 70 %",

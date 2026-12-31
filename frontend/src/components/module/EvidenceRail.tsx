@@ -43,6 +43,8 @@ export interface EvidenceRailProps {
   /** Provided only when the record is `failedNeedsAttention`. */
   onRetry?: () => void;
   retryDisabled?: boolean;
+  /** Replaces the default next-action sentence of the current state. */
+  hint?: string;
   className?: string;
 }
 
@@ -52,6 +54,7 @@ const STATE_LABEL_KEY: Record<RegistrationState, string> = {
   queued: 'dashboard:timeline.state.queued',
   retryScheduled: 'dashboard:timeline.state.retryScheduled',
   failedNeedsAttention: 'dashboard:timeline.state.failed',
+  notRecorded: 'dashboard:timeline.state.notRecorded',
   // The module rail distinguishes "not started" from "below threshold".
   belowThreshold: 'dashboard:timeline.state.belowThreshold',
   noAttempt: 'module:rail.notStarted',
@@ -59,6 +62,7 @@ const STATE_LABEL_KEY: Record<RegistrationState, string> = {
 
 const HINT_KEY: Record<RegistrationState, string> = {
   noAttempt: 'module:rail.hintNotStarted',
+  notRecorded: 'module:rail.hintNotRecorded',
   belowThreshold: 'module:rail.hintBelow',
   queued: 'module:rail.hintPending',
   registering: 'module:rail.hintPending',
@@ -73,12 +77,12 @@ export function EvidenceRail({
   learningStyleName,
   onRetry,
   retryDisabled = false,
+  hint,
   className,
 }: EvidenceRailProps) {
   const { t } = useTranslation(['module', 'dashboard', 'quiz', 'vark']);
 
   const stateLabel = t(STATE_LABEL_KEY[evidence.state]);
-  const hint = t(HINT_KEY[evidence.state]);
   const relationText = evidence.hasAttempt
     ? evidence.passed
       ? t('dashboard:timeline.relationPassed')
@@ -163,7 +167,7 @@ export function EvidenceRail({
         <div className="mt-4 border-t border-border pt-3">
           <p className="eyebrow">{t('module:rail.nextEyebrow')}</p>
           <p className="mt-1.5 text-sm text-muted-foreground" role="status">
-            {hint}
+            {hint ?? t(HINT_KEY[evidence.state])}
           </p>
         </div>
 

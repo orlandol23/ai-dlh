@@ -1,0 +1,13 @@
+{
+  "cta": "Try it without a wallet",
+  "ctaNote": "Guest mode needs no account and no extension: a short lesson and its quiz, in about 2 minutes. It is erased when you close the tab.",
+  "badge": "Guest",
+  "exit": "Leave guest mode",
+  "banner": "Guest mode: sample lessons, nothing goes on-chain, and your progress is erased when you close this tab.",
+  "generatorDescription": "Generating a module is a paid AI call, so it needs a wallet. The sample lessons are free to try.",
+  "sampleLessons": "Sample lessons",
+  "ledgerDescription": "Graded quizzes, newest first. In guest mode they stay in this tab.",
+  "noAttempts": "No attempts yet. Open a sample lesson to start.",
+  "notStarted": "Pass the quiz at 70% or above. In guest mode the result stays in this tab.",
+  "withWallet": "With a wallet connected, this pass would be queued and recorded on Sepolia."
+}

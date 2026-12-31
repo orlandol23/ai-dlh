@@ -28,3 +28,4 @@ Convention: one file per decision, `NNNN-slug.md`, status `Accepted | Superseded
 | [0004](0004-storage-packing.md) | Deliberate storage packing (Subscription in 1 slot; the ERC-5192 certificate packed, no Enumerable) | Accepted |
 | [0005](0005-do-not-reuse-learningprogress.md) | Do not reuse `LearningProgress.sol` in C4 | Accepted |
 | [0006](0006-solana-cnft-pda.md) | Phase 4 Solana: Bubblegum cNFT + deterministic PDAs | Accepted (future phase) |
+| [0007](0007-guest-mode-in-the-browser.md) | Guest mode runs in the browser, on recorded lessons, behind a tRPC link | Accepted |

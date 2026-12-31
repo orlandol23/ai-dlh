@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/atoms/Badge';
@@ -46,6 +47,8 @@ export interface ResultViewProps {
   registrationState: RegistrationState | null;
   /** Confirmed transaction hash for THIS submission (null until confirmed). */
   transactionHash: string | null;
+  /** Extra context under the registration state. */
+  registrationNote?: ReactNode;
   /** True when the record needs attention (retry action rendered). */
   canRetry: boolean;
   /** Existing disabled condition: retry in flight or no record id yet. */
@@ -61,6 +64,7 @@ const REGISTRATION_SENTENCE_KEY: Record<RegistrationState, string> = {
   retryScheduled: 'quiz:results.retryScheduledLine',
   recorded: 'quiz:results.onChainTitle',
   failedNeedsAttention: 'quiz:results.blockchainFailedTitle',
+  notRecorded: 'quiz:results.notRecordedLine',
   // Unreachable in the result branch (below threshold has no registration;
   // no attempt never reaches the results view) — kept total for the map type.
   belowThreshold: 'quiz:results.failedTitle',
@@ -74,6 +78,7 @@ export function ResultView({
   reviewItems,
   registrationState,
   transactionHash,
+  registrationNote,
   canRetry,
   retryDisabled,
   onRetry,
@@ -159,6 +164,8 @@ export function ResultView({
                   {t(REGISTRATION_SENTENCE_KEY[registrationState])}
                 </p>
               </div>
+
+              {registrationNote}
 
               {canRetry && (
                 <Button

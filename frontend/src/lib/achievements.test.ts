@@ -7,7 +7,7 @@ import {
 } from './achievements';
 
 const makeStats = (overrides: Partial<AchievementsStats> = {}): AchievementsStats => ({
-  modulesGenerated: 0,
+  quizzesTaken: 0,
   passedModules: 0,
   onChainRecords: 0,
   highScoreCount: 0,
@@ -33,16 +33,16 @@ describe('deriveAchievements', () => {
     expect(out.every((a) => !a.unlocked)).toBe(true);
   });
 
-  it('unlocks first-step at modulesGenerated >= 1', () => {
-    const out = deriveAchievements(makeStats({ modulesGenerated: 1 }));
+  it('unlocks first-step at the first graded quiz, passed or not', () => {
+    const out = deriveAchievements(makeStats({ quizzesTaken: 1 }));
 
     expect(out.find((a) => a.id === 'first-step')?.unlocked).toBe(true);
   });
 
   it('unlocks on-chain only when onChainRecords >= 1', () => {
-    const noOnChain = deriveAchievements(makeStats({ modulesGenerated: 1 }));
+    const noOnChain = deriveAchievements(makeStats({ quizzesTaken: 1 }));
     const oneOnChain = deriveAchievements(
-      makeStats({ modulesGenerated: 1, onChainRecords: 1 })
+      makeStats({ quizzesTaken: 1, onChainRecords: 1 })
     );
 
     expect(noOnChain.find((a) => a.id === 'on-chain')?.unlocked).toBe(false);

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTRPCClientProxy } from '@trpc/client';
 import i18n from 'i18next';
+import { deriveAchievements } from '@/lib/achievements';
 import { openTab } from '@/test/browser-storage';
 import { GUEST_COURSES } from './course';
 
@@ -89,6 +90,19 @@ describe('guest mode', () => {
       distinctTopicsCount: 1,
       currentStreakCapped: 1,
     });
+  });
+
+  it('unlocks the first achievement with the first quiz, not on arrival', async () => {
+    const { api, session } = await openApp();
+    session.getState().startGuestSession();
+    const isFirstStepUnlocked = async () =>
+      deriveAchievements(await api.progress.getStatistics.query()).find(
+        ({ id }) => id === 'first-step',
+      )?.unlocked;
+
+    expect(await isFirstStepUnlocked()).toBe(false);
+    await api.progress.submitQuiz.mutate({ moduleId: 1, answers: wrongAnswers });
+    expect(await isFirstStepUnlocked()).toBe(true);
   });
 
   it('refuses every other procedure instead of forwarding it to the server', async () => {

@@ -102,7 +102,7 @@ export const DashboardPage = () => {
     () =>
       deriveAchievements(
         stats ?? {
-          modulesGenerated: 0,
+          quizzesTaken: 0,
           passedModules: 0,
           onChainRecords: 0,
           highScoreCount: 0,

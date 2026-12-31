@@ -11,7 +11,7 @@ A full-stack Web3 learning platform: generative AI builds a study module on dema
 ![React](https://img.shields.io/badge/React-18-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6)
 ![tRPC](https://img.shields.io/badge/tRPC-10-398CCB)
-![Tests](https://img.shields.io/badge/tests-329%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-330%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 > ### 🔗 The fastest way to inspect this project
@@ -233,11 +233,11 @@ To look at the interface only, run `npm run dev:frontend` and open `/demo`: gues
 
 ## Tests
 
-329 tests pass across the three workspaces. Run each one directly:
+330 tests pass across the three workspaces. Run each one directly:
 
 ```bash
 cd server    && npx vitest run     # 195 tests, 15 files
-cd frontend  && npx vitest run     # 111 tests, 13 files
+cd frontend  && npx vitest run     # 112 tests, 13 files
 cd contracts && npx hardhat test   #  23 tests
 ```
 

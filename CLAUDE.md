@@ -60,11 +60,11 @@ backend:
 
 ```bash
 cd server    && npx vitest run   # 195 tests, 15 files
-cd frontend  && npx vitest run   # 111 tests, 13 files
+cd frontend  && npx vitest run   # 112 tests, 13 files
 cd contracts && npx hardhat test #  23 tests
 ```
 
-Total: 329 tests. Keep the counts in `README.md` in sync when tests are added.
+Total: 330 tests. Keep the counts in `README.md` in sync when tests are added.
 
 ## Lint and build
 

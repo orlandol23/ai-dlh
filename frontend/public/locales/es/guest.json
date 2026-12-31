@@ -5,6 +5,7 @@
   "exit": "Salir del modo invitado",
   "banner": "Modo invitado: lecciones de ejemplo, nada va a la blockchain y tu progreso se borra al cerrar esta pestaña.",
   "generatorDescription": "Generar un módulo es una llamada de IA de pago, por eso requiere una cartera. Las lecciones de ejemplo son gratis.",
+  "sampleLesson": "Lección de ejemplo",
   "sampleLessons": "Lecciones de ejemplo",
   "ledgerDescription": "Quizzes corregidos, del más reciente al más antiguo. En modo invitado se quedan en esta pestaña.",
   "noAttempts": "Aún no hay intentos. Abre una lección de ejemplo para empezar.",

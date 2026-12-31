@@ -24,7 +24,8 @@ export interface ModuleDeskProps {
   level: string;
   /** Nullable in the module schema — rendered as-is (same as before). */
   estimatedTime: number | null;
-  provider: string;
+  /** Where the lesson came from: the AI provider, or a sample lesson. */
+  source: string;
   content: string;
   /** Any graded attempt exists → the action becomes "Retake quiz". */
   hasAttempt: boolean;
@@ -37,7 +38,7 @@ export function ModuleDesk({
   topic,
   level,
   estimatedTime,
-  provider,
+  source,
   content,
   hasAttempt,
   onStartQuiz,
@@ -50,7 +51,7 @@ export function ModuleDesk({
       <p className="eyebrow">
         {t('desk.eyebrow')} #{moduleId}
         <span aria-hidden="true"> · </span>
-        {provider}
+        {source}
       </p>
       <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
         {title}

@@ -379,8 +379,7 @@ export const progressRouter = router({
 
       // True modules-generated count: COUNT(*) of the modules the user
       // created (indexed by module_user_id_idx). Distinct from the quiz
-      // attempt count above — powers the "Modules" tile + the first-step
-      // achievement.
+      // attempt count above — powers the "Modules" tile.
       db
         .select({ count: sql<number>`COUNT(*)::int` })
         .from(modules)

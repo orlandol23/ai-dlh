@@ -31,3 +31,4 @@ Convention: one file per decision, `NNNN-slug.md`, status `Accepted | Superseded
 | [0007](0007-guest-mode-in-the-browser.md) | Guest mode runs in the browser, on recorded lessons, behind a tRPC link | Accepted |
 | [0008](0008-daily-spending-limits.md) | Daily limits for AI calls and gas, counted in Postgres before the paid call | Accepted |
 | [0009](0009-siwe-login-and-revocable-sessions.md) | EIP-4361 login on server-issued nonces, and sessions that logout revokes | Accepted |
+| [0010](0010-opaque-certificate-links.md) | Certificate links carry a random code; the public page shows no wallet | Accepted |

@@ -11,7 +11,7 @@ A full-stack Web3 learning platform: generative AI builds a study module on dema
 ![React](https://img.shields.io/badge/React-18-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6)
 ![tRPC](https://img.shields.io/badge/tRPC-10-398CCB)
-![Tests](https://img.shields.io/badge/tests-356%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-365%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 > ### 🔗 The fastest way to inspect this project
@@ -88,6 +88,8 @@ Login is a signed [EIP-4361](https://eips.ethereum.org/EIPS/eip-4361) message (S
 - **Signing out is real.** Each token carries the user's `token_version`, compared on every request. Signing out raises it, which ends every session of the account at once.
 
 The threat model, and why the nonce alone was not enough, is in [ADR-0009](docs/adr/0009-siwe-login-and-revocable-sessions.md).
+
+**Public certificates do not identify the learner.** The contract records every completion under the server's wallet, so the certificate page would be the only place tying a public transaction to a person's address. It shows the result and the transaction, never the wallet, and its link is a random code that cannot be derived from the chain ([ADR-0010](docs/adr/0010-opaque-certificate-links.md)).
 
 ### The smart contract
 
@@ -242,11 +244,11 @@ To look at the interface only, run `npm run dev:frontend` and open `/demo`: gues
 
 ## Tests
 
-356 tests pass across the three workspaces. Run each one directly:
+365 tests pass across the three workspaces. Run each one directly:
 
 ```bash
-cd server    && npx vitest run     # 216 tests, 17 files
-cd frontend  && npx vitest run     # 117 tests, 14 files
+cd server    && npx vitest run     # 222 tests, 18 files
+cd frontend  && npx vitest run     # 120 tests, 15 files
 cd contracts && npx hardhat test   #  23 tests
 ```
 

@@ -2,7 +2,6 @@
   "page": {
     "topicLabel": "トピック",
     "scoreLabel": "スコア",
-    "walletLabel": "所有者",
     "completedLabel": "完了日",
     "transactionLabel": "トランザクションハッシュ",
     "verification": "証明書の検証",

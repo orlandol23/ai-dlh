@@ -2,7 +2,6 @@
   "page": {
     "topicLabel": "Tópico",
     "scoreLabel": "Score",
-    "walletLabel": "Identidade da carteira",
     "completedLabel": "Concluído",
     "transactionLabel": "Hash da transação",
     "verification": "Verificação do certificado",

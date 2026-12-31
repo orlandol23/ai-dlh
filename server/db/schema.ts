@@ -121,12 +121,16 @@ export const progressRecords = pgTable('progress_records', {
   // JSON array of every hash sent for that nonce — the original plus each
   // fee-bump replacement. Recovery checks their receipts before resending.
   blockchainSentHashes: text('blockchain_sent_hashes'),
+  // The code in the public certificate link. Random, so that nobody can go from
+  // a transaction on the explorer to the link its owner shares.
+  certToken: uuid('cert_token').notNull().defaultRandom(),
   completedAt: timestamp('completed_at').defaultNow().notNull(),
 }, (table) => {
   return {
     userIdIdx: index('progress_user_id_idx').on(table.userId),
     moduleIdIdx: index('progress_module_id_idx').on(table.moduleId),
     txHashIdx: index('progress_tx_hash_idx').on(table.transactionHash),
+    certTokenIdx: uniqueIndex('progress_cert_token_idx').on(table.certToken),
     // The worker polls by (status, next_attempt_at); index keeps the
     // poll cheap as the table grows.
     blockchainStatusIdx: index('progress_blockchain_status_idx').on(table.blockchainStatus),

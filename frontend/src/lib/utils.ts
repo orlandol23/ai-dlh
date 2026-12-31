@@ -43,7 +43,7 @@ export function getEtherscanUrl(txHash: string, network: string = 'sepolia'): st
 /**
  * The contract the on-chain queue writes to — deployed with verified
  * source on Sepolia and cited in the README as the live receipt
- * artefact. A direct /cert/:hash link needs a live transaction hash
+ * artefact. A direct certificate link needs a live record
  * the repository does not pin, so the public screens link the contract.
  */
 export const ETHERSCAN_CONTRACT_URL =

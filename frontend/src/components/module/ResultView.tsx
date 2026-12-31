@@ -6,6 +6,7 @@ import { Button } from '@/components/atoms/Button';
 import { RegistrationMarker } from '@/components/dashboard/RegistrationMarker';
 import { type RegistrationState } from '@/components/dashboard/registration-states';
 import { answerLetter, type QuizReviewItem } from '@/lib/quiz-review';
+import { certificateUrl } from '@/lib/certificate';
 import { getEtherscanUrl } from '@/lib/utils';
 import { toast } from '@/components/molecules/Toaster';
 import type { RouterOutputs } from '@/lib/trpc';
@@ -47,6 +48,8 @@ export interface ResultViewProps {
   registrationState: RegistrationState | null;
   /** Confirmed transaction hash for THIS submission (null until confirmed). */
   transactionHash: string | null;
+  /** Code of the public certificate link, available once the record is confirmed. */
+  certToken: string | null;
   /** Extra context under the registration state. */
   registrationNote?: ReactNode;
   /** True when the record needs attention (retry action rendered). */
@@ -78,6 +81,7 @@ export function ResultView({
   reviewItems,
   registrationState,
   transactionHash,
+  certToken,
   registrationNote,
   canRetry,
   retryDisabled,
@@ -225,7 +229,9 @@ export function ResultView({
                   →
                 </span>
               </a>
-              <ResultShareRow topic={topic} score={result.score} txHash={transactionHash} />
+              {certToken && (
+                <ResultShareRow topic={topic} score={result.score} certId={certToken} />
+              )}
             </motion.div>
           )}
         </div>
@@ -297,16 +303,12 @@ export function ResultView({
   );
 }
 
-/**
- * Cert share actions — the exact behaviour of the previous results screen:
- * same cert URL shape (`/cert/:hash?lang=`), same LinkedIn/Twitter intents,
- * same clipboard copy + toast. Extracted verbatim for readability.
- */
-function ResultShareRow({ topic, score, txHash }: { topic: string; score: number; txHash: string }) {
+/** Share actions for the public certificate page: LinkedIn, X and copy link. */
+function ResultShareRow({ topic, score, certId }: { topic: string; score: number; certId: string }) {
   const { t, i18n } = useTranslation(['cert', 'common']);
 
   const shareText = t('cert:share.text', { topic, score });
-  const shareUrl = `${window.location.origin}/cert/${txHash}?lang=${i18n.language}`;
+  const shareUrl = certificateUrl(certId, i18n.language);
   const linkedInUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`;
   const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
   const linkClasses =

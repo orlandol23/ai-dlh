@@ -7,6 +7,7 @@ const PUBLIC_PROCEDURES: ReadonlySet<string> = new Set([
   'auth.getNonce',
   'auth.login',
   'cert.getByHash',
+  'cert.getByToken',
 ]);
 
 /**

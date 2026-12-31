@@ -1,0 +1,16 @@
+{
+  "name": "ai-dlh-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "typescript": "^5.3.3",
+    "viem": "^2.55.8"
+  }
+}

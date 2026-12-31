@@ -50,7 +50,7 @@ export const modules = pgTable('modules', {
   topic: varchar('topic', { length: 255 }).notNull(),
   level: varchar('level', { length: 20 }).notNull(), // beginner | intermediate | advanced
   locale: varchar('locale', { length: 10 }).notNull().default('pt-BR'),
-  provider: varchar('provider', { length: 20 }).notNull().default('gemini'), // 'gemini' | 'claude' | 'qwen'
+  provider: varchar('provider', { length: 20 }).notNull().default('gemini'), // 'gemini' | 'claude' | 'qwen' | 'recorded'
   quizData: json('quiz_data').$type<QuizQuestion[]>().notNull(),
   estimatedTime: integer('estimated_time'), // in minutes
   createdAt: timestamp('created_at').defaultNow().notNull(),

@@ -6,6 +6,7 @@ import type { ModuleContent } from '../ai.service.js';
 import { GeminiProvider } from './gemini.provider.js';
 import { ClaudeProvider } from './claude.provider.js';
 import { QwenProvider } from './qwen.provider.js';
+import { RecordedProvider } from './recorded.provider.js';
 import type { AIProvider, GenerateModuleInput, ProviderName, RouterContext } from './types.js';
 
 /**
@@ -20,8 +21,12 @@ export class ProviderRouter {
   private gemini: GeminiProvider;
   private claude: ClaudeProvider | null;
   private qwen: QwenProvider | null;
+  /** When set, answers everything: no other provider is ever called. */
+  private recorded: RecordedProvider | null;
 
   constructor() {
+    this.recorded = config.AI_PROVIDER === 'recorded' ? new RecordedProvider() : null;
+    if (this.recorded) logger.warn('AI_PROVIDER=recorded: modules are a recording, not generated');
     this.gemini = new GeminiProvider(config.GEMINI_API_KEY);
     this.claude = config.ANTHROPIC_API_KEY
       ? new ClaudeProvider(config.ANTHROPIC_API_KEY)
@@ -37,10 +42,11 @@ export class ProviderRouter {
    * /health endpoint relies on this staying free of side effects.
    */
   isConfigured(): boolean {
-    return Boolean(config.GEMINI_API_KEY);
+    return Boolean(this.recorded ?? config.GEMINI_API_KEY);
   }
 
   pickPrimary(ctx: RouterContext): AIProvider {
+    if (this.recorded) return this.recorded;
     if (ctx.region === 'cn' && this.qwen) return this.qwen;
     if (ctx.tier === 'premium' && this.claude) return this.claude;
     return this.gemini;

@@ -1,14 +1,14 @@
 {
   "cta": {
-    "eyebrow": "Learning profile",
-    "title": "Record your learning profile",
-    "description": "Complete a 15-question questionnaire about how you prefer to work with learning material. The profile can inform generated modules.",
+    "eyebrow": "Presentation",
+    "title": "Choose how lessons are presented",
+    "description": "15 quick questions about whether you prefer visuals, dialogue, text or hands-on examples. New modules are written that way.",
     "button": "Take the questionnaire"
   },
   "intro": {
     "eyebrow": "VARK questionnaire",
-    "title": "What is your learning style?",
-    "description": "This questionnaire records preferences across Visual, Auditory, Reading/Writing and Kinesthetic approaches. It has 15 multiple-choice questions and takes about 5 minutes.",
+    "title": "How do you like lessons presented?",
+    "description": "It has 15 multiple-choice questions about visuals, dialogue, text and hands-on examples, and takes about 5 minutes. It sets how new modules are written.",
     "start": "Start",
     "cancel": "Back to dashboard"
   },
@@ -160,31 +160,31 @@
     "visual": {
       "name": "Visual",
       "emoji": "👁️",
-      "description": "You learn best through visual resources like charts, diagrams, mind maps and videos. You easily remember what you see and prefer visually organized information."
+      "description": "You prefer charts, diagrams, mind maps and other visuals. New modules will use more of them."
     },
     "auditory": {
       "name": "Auditory",
       "emoji": "🎧",
-      "description": "You learn best by listening and speaking, through discussions, podcasts and verbal explanations. You retain information better when you can hear it and talk it through."
+      "description": "You prefer explanations that sound like a conversation. New modules will use a spoken tone and dialogue."
     },
     "reading_writing": {
       "name": "Reading/Writing",
       "emoji": "📖",
-      "description": "You learn best through the written word, with books, articles and detailed notes. You easily absorb information presented in text format."
+      "description": "You prefer the written word: definitions, lists and detailed notes. New modules will lean on them."
     },
     "kinesthetic": {
       "name": "Kinesthetic",
       "emoji": "✋",
-      "description": "You learn best through practical experience, with hands-on activities and real applications. You retain knowledge better when you can experiment and apply what you are learning."
+      "description": "You prefer hands-on examples. New modules will use exercises and real situations."
     },
     "multimodal": {
       "name": "Multimodal",
       "emoji": "🧠",
-      "description": "You have a flexible learning style, combining traits from multiple styles. This lets you adapt to different teaching methods and benefit from many kinds of educational resources."
+      "description": "You like a mix of formats, so no single one stands out."
     }
   },
   "recommendations": {
-    "title": "Recommendations to boost your learning",
+    "title": "Ideas that fit your preference",
     "visual": [
       {
         "title": "Use visual resources",
@@ -258,21 +258,21 @@
   },
   "result": {
     "eyebrow": "Your result",
-    "title": "Your dominant style is",
-    "multimodalNote": "There was a tie between styles — your profile is multimodal. We saved \"{{style}}\" as your dominant style to personalize the AI, but you benefit from combining approaches.",
-    "aiNote": "Your learning profile can inform module generation.",
+    "title": "Your preference:",
+    "multimodalNote": "It was a tie, so you like more than one format. New modules will start from \"{{style}}\".",
+    "aiNote": "This is a preference, not an ability. Matching lessons to a style has not been shown to improve learning. What does is recalling the material over time, which is what Review is for.",
     "distributionTitle": "Distribution of your answers",
     "pointsLabel": "{{count}} of {{total}}",
     "saving": "Saving your result…",
-    "savedToast": "Learning profile saved",
-    "savedToastDescription": "Your next modules will be adapted to your profile.",
+    "savedToast": "Preference saved",
+    "savedToastDescription": "Your next modules will be presented this way.",
     "saveErrorToast": "Error saving your style",
     "backToDashboard": "Back to dashboard",
     "retake": "Retake questionnaire"
   },
   "preferences": {
-    "legend": "Learning style (VARK)",
-    "current": "Current style: {{style}}",
+    "legend": "Lesson presentation",
+    "current": "Presentation: {{style}}",
     "notTaken": "You haven't taken the questionnaire yet.",
     "retake": "Retake questionnaire",
     "take": "Take questionnaire"

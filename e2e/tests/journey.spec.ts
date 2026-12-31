@@ -42,6 +42,15 @@ test('a new user signs in, passes a quiz and gets a public certificate', async (
     await visitor.close();
   });
 
+  await test.step('review a question ahead of time and see when it comes back', async () => {
+    await page.goto('/review');
+    await page.getByRole('button', { name: 'Review ahead' }).click();
+    await page.getByRole('radio', { name: 'Set the status to paid' }).check();
+    await page.getByRole('button', { name: 'Check answer' }).click();
+    await expect(page.getByText('Correct.')).toBeVisible();
+    await expect(page.getByText(/^This question comes back on/)).toBeVisible();
+  });
+
   await test.step('sign out, which ends the session on the server too', async () => {
     const token = await page.evaluate(() => localStorage.getItem('auth_token'));
     await page.goto('/dashboard');

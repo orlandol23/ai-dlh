@@ -1,14 +1,14 @@
 {
   "cta": {
-    "eyebrow": "🧠 Perfil de aprendizaje",
-    "title": "Descubre tu estilo de aprendizaje",
-    "description": "Responde 15 preguntas rápidas (modelo VARK) y la IA empezará a generar módulos adaptados a la forma en que aprendes mejor.",
+    "eyebrow": "Presentación",
+    "title": "Elige cómo se presentan las lecciones",
+    "description": "15 preguntas rápidas sobre si prefieres recursos visuales, diálogo, texto o ejemplos prácticos. Los nuevos módulos se escriben así.",
     "button": "Hacer el cuestionario"
   },
   "intro": {
     "eyebrow": "Cuestionario VARK",
-    "title": "¿Cuál es tu estilo de aprendizaje?",
-    "description": "El modelo VARK identifica cómo prefieres absorber la información: Visual, Auditivo, Lectura/Escritura o Cinestésico. Son 15 preguntas de opción múltiple — unos 5 minutos. El resultado personaliza los módulos generados por la IA.",
+    "title": "¿Cómo te gusta que se presenten las lecciones?",
+    "description": "Son 15 preguntas de opción múltiple sobre recursos visuales, diálogo, texto y ejemplos prácticos. Lleva unos 5 minutos y define cómo se escriben los nuevos módulos.",
     "start": "Comenzar",
     "cancel": "Volver al panel"
   },
@@ -160,31 +160,31 @@
     "visual": {
       "name": "Visual",
       "emoji": "👁️",
-      "description": "Aprendes mejor a través de recursos visuales como gráficos, diagramas, mapas mentales y videos. Recuerdas con facilidad lo que ves y prefieres la información organizada visualmente."
+      "description": "Prefieres gráficos, diagramas, mapas mentales y otros recursos visuales. Los nuevos módulos usarán más de ellos."
     },
     "auditory": {
       "name": "Auditivo",
       "emoji": "🎧",
-      "description": "Aprendes mejor escuchando y hablando, a través de discusiones, podcasts y explicaciones verbales. Retienes mejor la información cuando puedes oírla y comentarla."
+      "description": "Prefieres explicaciones en tono de conversación. Los nuevos módulos usarán un tono hablado y diálogos."
     },
     "reading_writing": {
       "name": "Lectura/Escritura",
       "emoji": "📖",
-      "description": "Aprendes mejor a través de la palabra escrita, con libros, artículos y apuntes detallados. Absorbes con facilidad la información presentada en formato de texto."
+      "description": "Prefieres el texto escrito: definiciones, listas y notas detalladas. Los nuevos módulos se apoyarán en ellos."
     },
     "kinesthetic": {
       "name": "Cinestésico",
       "emoji": "✋",
-      "description": "Aprendes mejor a través de la experiencia práctica, con actividades manuales y aplicaciones reales. Retienes mejor el conocimiento cuando puedes experimentar y aplicar lo que estás aprendiendo."
+      "description": "Prefieres ejemplos prácticos. Los nuevos módulos usarán ejercicios y situaciones reales."
     },
     "multimodal": {
       "name": "Multimodal",
       "emoji": "🧠",
-      "description": "Tienes un estilo de aprendizaje flexible, que combina rasgos de varios estilos. Esto te permite adaptarte a diferentes métodos de enseñanza y aprovechar muchos tipos de recursos educativos."
+      "description": "Te gusta mezclar formatos, así que ninguno destaca."
     }
   },
   "recommendations": {
-    "title": "Recomendaciones para potenciar tu aprendizaje",
+    "title": "Ideas acordes con tu preferencia",
     "visual": [
       {
         "title": "Usa recursos visuales",
@@ -258,21 +258,21 @@
   },
   "result": {
     "eyebrow": "Tu resultado",
-    "title": "Tu estilo dominante es",
-    "multimodalNote": "Hubo un empate entre estilos — tu perfil es multimodal. Guardamos \"{{style}}\" como tu estilo dominante para personalizar la IA, pero te beneficias de combinar enfoques.",
-    "aiNote": "A partir de ahora, los módulos generados por la IA se adaptarán a tu estilo de aprendizaje.",
+    "title": "Tu preferencia:",
+    "multimodalNote": "Hubo un empate, así que te gusta más de un formato. Los nuevos módulos partirán de \"{{style}}\".",
+    "aiNote": "Es una preferencia, no una capacidad. No se ha demostrado que adaptar las lecciones a un estilo mejore el aprendizaje. Lo que sí lo mejora es recordar el contenido a lo largo del tiempo, y para eso está Repaso.",
     "distributionTitle": "Distribución de tus respuestas",
     "pointsLabel": "{{count}} de {{total}}",
     "saving": "Guardando tu resultado…",
-    "savedToast": "🧠 ¡Estilo de aprendizaje guardado!",
-    "savedToastDescription": "Tus próximos módulos se adaptarán a tu perfil.",
+    "savedToast": "Preferencia guardada",
+    "savedToastDescription": "Tus próximos módulos se presentarán así.",
     "saveErrorToast": "Error al guardar tu estilo",
     "backToDashboard": "Volver al panel",
     "retake": "Repetir cuestionario"
   },
   "preferences": {
-    "legend": "Estilo de aprendizaje (VARK)",
-    "current": "Estilo actual: {{style}}",
+    "legend": "Presentación de las lecciones",
+    "current": "Presentación: {{style}}",
     "notTaken": "Aún no has hecho el cuestionario.",
     "retake": "Repetir cuestionario",
     "take": "Hacer cuestionario"

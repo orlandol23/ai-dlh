@@ -19,6 +19,7 @@ import { AchievementsGrid } from '@/components/molecules/AchievementsGrid';
 import { OnChainTimeline } from '@/components/molecules/OnChainTimeline';
 import { OnboardingTour } from '@/components/molecules/OnboardingTour';
 import { GuestGeneratorNotice } from '@/components/dashboard/GuestGeneratorNotice';
+import { ReviewReminder } from '@/components/dashboard/ReviewReminder';
 import { StatBand } from '@/components/dashboard/StatBand';
 import { toast } from '@/components/molecules/Toaster';
 import { useAuth } from '@/hooks/useAuth';
@@ -208,6 +209,8 @@ export const DashboardPage = () => {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
           {/* Primary column (8/12) — the evidence ledger */}
           <div className="min-w-0 space-y-10 lg:col-span-8">
+            <ReviewReminder />
+
             {/* Ruled stat band — pipeline order: modules → attempts → average
                 → recorded (v3 §8). Values are strong ink with tabular numerals;
                 the streak stays secondary, neutral metadata below the band. */}
@@ -475,7 +478,12 @@ export const DashboardPage = () => {
                 <p className="eyebrow">{t('dashboard:vark.eyebrow')}</p>
                 <p className="mt-1 text-sm font-semibold text-foreground">{t('vark:cta.title')}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{t('vark:cta.description')}</p>
-                <Button size="sm" className="mt-3 h-11 w-full" onClick={() => navigate('/vark')}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 h-11 w-full"
+                  onClick={() => navigate('/vark')}
+                >
                   {t('vark:cta.button')}
                 </Button>
               </div>

@@ -9,7 +9,7 @@
     "title": "Vos tentatives",
     "description": "Quiz corrigés, du plus récent au plus ancien : chaque réussite à 70 % ou plus est mise en file pour être enregistrée sur le réseau de test Sepolia."
   },
-  "vark": { "eyebrow": "Profil d'apprentissage" },
+  "vark": { "eyebrow": "Présentation" },
   "stats": {
     "modules": { "eyebrow": "Modules", "label": "Générés avec l'IA" },
     "quizzes": { "eyebrow": "Quiz", "label": "Réalisés", "sub": "{{passed}} validés ({{rate}} %)" },

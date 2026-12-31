@@ -1,4 +1,5 @@
-import { pgTable, serial, varchar, text, integer, timestamp, json, date, index, primaryKey, uniqueIndex, uuid, check } from 'drizzle-orm/pg-core';
+import { pgTable, serial, varchar, text, integer, timestamp, json, jsonb, date, index, primaryKey, uniqueIndex, uuid, check } from 'drizzle-orm/pg-core';
+import type { ReviewMemory } from '../services/review-schedule.js';
 import { relations, sql } from 'drizzle-orm';
 
 /**
@@ -194,6 +195,26 @@ export const dailyUsage = pgTable('daily_usage', {
 }, (table) => {
   return {
     pk: primaryKey({ columns: [table.day, table.resource] }),
+  };
+});
+
+/**
+ * When each question of a passed module comes back for review.
+ *
+ * A question gets a row the first time it is reviewed; before that its first
+ * review is worked out from the day the quiz was passed. So passing a quiz
+ * writes nothing here, and modules passed before this table existed need no
+ * backfill. The owner is the module's.
+ */
+export const reviewCards = pgTable('review_cards', {
+  moduleId: integer('module_id').references(() => modules.id, { onDelete: 'cascade' }).notNull(),
+  questionIndex: integer('question_index').notNull(),
+  dueAt: timestamp('due_at').notNull(),
+  lastReviewAt: timestamp('last_review_at').notNull(),
+  memory: jsonb('memory').$type<ReviewMemory>().notNull(),
+}, (table) => {
+  return {
+    pk: primaryKey({ columns: [table.moduleId, table.questionIndex] }),
   };
 });
 

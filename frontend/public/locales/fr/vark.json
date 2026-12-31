@@ -1,14 +1,14 @@
 {
   "cta": {
-    "eyebrow": "🧠 Profil d'apprentissage",
-    "title": "Découvrez votre style d'apprentissage",
-    "description": "Répondez à 15 questions rapides (modèle VARK) et l'IA commencera à générer des modules adaptés à la façon dont vous apprenez le mieux.",
+    "eyebrow": "Présentation",
+    "title": "Choisissez la présentation des leçons",
+    "description": "15 questions rapides pour savoir si vous préférez les visuels, le dialogue, le texte ou les exemples pratiques. Les nouveaux modules sont rédigés ainsi.",
     "button": "Faire le questionnaire"
   },
   "intro": {
     "eyebrow": "Questionnaire VARK",
-    "title": "Quel est votre style d'apprentissage ?",
-    "description": "Le modèle VARK identifie la façon dont vous préférez assimiler l'information : Visuel, Auditif, Lecture/Écriture ou Kinesthésique. Ce sont 15 questions à choix multiples — environ 5 minutes. Le résultat personnalise les modules générés par l'IA.",
+    "title": "Comment aimez-vous que les leçons soient présentées ?",
+    "description": "Il s'agit de 15 questions à choix multiples sur les visuels, le dialogue, le texte et les exemples pratiques. Cela prend environ 5 minutes et détermine la rédaction des nouveaux modules.",
     "start": "Commencer",
     "cancel": "Retour au tableau de bord"
   },
@@ -160,31 +160,31 @@
     "visual": {
       "name": "Visuel",
       "emoji": "👁️",
-      "description": "Vous apprenez le mieux grâce à des ressources visuelles comme les graphiques, les diagrammes, les cartes mentales et les vidéos. Vous retenez facilement ce que vous voyez et préférez les informations organisées visuellement."
+      "description": "Vous préférez les graphiques, les schémas, les cartes mentales et autres visuels. Les nouveaux modules en utiliseront davantage."
     },
     "auditory": {
       "name": "Auditif",
       "emoji": "🎧",
-      "description": "Vous apprenez le mieux en écoutant et en parlant, à travers des discussions, des podcasts et des explications orales. Vous retenez mieux les informations lorsque vous pouvez les entendre et en discuter."
+      "description": "Vous préférez les explications sur le ton de la conversation. Les nouveaux modules utiliseront un ton parlé et des dialogues."
     },
     "reading_writing": {
       "name": "Lecture/Écriture",
       "emoji": "📖",
-      "description": "Vous apprenez le mieux grâce à l'écrit, avec des livres, des articles et des notes détaillées. Vous assimilez facilement les informations présentées sous forme de texte."
+      "description": "Vous préférez l'écrit : définitions, listes et notes détaillées. Les nouveaux modules s'appuieront dessus."
     },
     "kinesthetic": {
       "name": "Kinesthésique",
       "emoji": "✋",
-      "description": "Vous apprenez le mieux grâce à l'expérience pratique, avec des activités concrètes et des applications réelles. Vous retenez mieux les connaissances lorsque vous pouvez expérimenter et appliquer ce que vous apprenez."
+      "description": "Vous préférez les exemples pratiques. Les nouveaux modules utiliseront des exercices et des situations réelles."
     },
     "multimodal": {
       "name": "Multimodal",
       "emoji": "🧠",
-      "description": "Vous avez un style d'apprentissage flexible, combinant des traits de plusieurs styles. Cela vous permet de vous adapter à différentes méthodes d'enseignement et de profiter de nombreux types de ressources éducatives."
+      "description": "Vous aimez varier les formats : aucun ne se détache."
     }
   },
   "recommendations": {
-    "title": "Recommandations pour optimiser votre apprentissage",
+    "title": "Des idées adaptées à votre préférence",
     "visual": [
       {
         "title": "Utilisez des ressources visuelles",
@@ -258,21 +258,21 @@
   },
   "result": {
     "eyebrow": "Votre résultat",
-    "title": "Votre style dominant est",
-    "multimodalNote": "Il y a eu une égalité entre les styles — votre profil est multimodal. Nous avons enregistré « {{style}} » comme votre style dominant pour personnaliser l'IA, mais vous bénéficiez de la combinaison des approches.",
-    "aiNote": "À partir de maintenant, les modules générés par l'IA seront adaptés à votre style d'apprentissage.",
+    "title": "Votre préférence :",
+    "multimodalNote": "Il y a égalité : vous aimez plusieurs formats. Les nouveaux modules partiront de « {{style}} ».",
+    "aiNote": "C'est une préférence, pas une aptitude. Il n'est pas démontré qu'adapter les leçons à un style améliore l'apprentissage. Ce qui l'améliore, c'est de se remémorer le contenu dans la durée, et c'est le rôle de Révision.",
     "distributionTitle": "Répartition de vos réponses",
     "pointsLabel": "{{count}} sur {{total}}",
     "saving": "Enregistrement de votre résultat…",
-    "savedToast": "🧠 Style d'apprentissage enregistré !",
-    "savedToastDescription": "Vos prochains modules seront adaptés à votre profil.",
+    "savedToast": "Préférence enregistrée",
+    "savedToastDescription": "Vos prochains modules seront présentés ainsi.",
     "saveErrorToast": "Erreur lors de l'enregistrement de votre style",
     "backToDashboard": "Retour au tableau de bord",
     "retake": "Refaire le questionnaire"
   },
   "preferences": {
-    "legend": "Style d'apprentissage (VARK)",
-    "current": "Style actuel : {{style}}",
+    "legend": "Présentation des leçons",
+    "current": "Présentation : {{style}}",
     "notTaken": "Vous n'avez pas encore fait le questionnaire.",
     "retake": "Refaire le questionnaire",
     "take": "Faire le questionnaire"

@@ -11,6 +11,7 @@ vi.mock('../../utils/logger.js', () => ({ logger: { warn: vi.fn() } }));
 import { ProviderRouter } from './router.js';
 
 const REQUEST = { topic: 'Anything', level: 'beginner', locale: 'en' } as const;
+const CONTEXT = { tier: 'default', region: 'global', locale: 'en' } as const;
 
 describe('ProviderRouter with AI_PROVIDER=recorded', () => {
   afterEach(() => {
@@ -22,6 +23,7 @@ describe('ProviderRouter with AI_PROVIDER=recorded', () => {
     vi.stubGlobal('fetch', network);
 
     const { result, providerUsed } = await new ProviderRouter().generate(REQUEST, {
+      ...CONTEXT,
       tier: 'premium',
     });
 
@@ -31,7 +33,7 @@ describe('ProviderRouter with AI_PROVIDER=recorded', () => {
   });
 
   it('counts against the daily limit, so the limit can be tried for free', async () => {
-    await new ProviderRouter().generate(REQUEST, { tier: 'default' });
+    await new ProviderRouter().generate(REQUEST, CONTEXT);
 
     expect(mocks.spendDailyAllowance).toHaveBeenCalledWith('ai_call');
   });

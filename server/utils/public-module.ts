@@ -16,7 +16,9 @@ import type { Module, QuizQuestion } from '../db/schema.js';
  *   2. The answer + explanation are returned per question ONLY for the ones
  *      the user answered correctly (you can only see an answer you already
  *      got right) — so neither failing on purpose nor retaking after a pass
- *      can harvest the answers to the questions still missed.
+ *      can harvest the answers to the questions still missed. The exception is
+ *      `review.answer`, which shows them for a module already passed: its
+ *      certificate is settled, so there is nothing left to win with the key.
  *   3. At most ONE on-chain payout per (user, module) — a partial unique
  *      index (`progress_one_payout_per_module_idx`) makes resubmission
  *      farming impossible even if the answers become known.

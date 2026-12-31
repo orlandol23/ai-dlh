@@ -5,6 +5,7 @@ import { useAuthStore } from '@/store/authStore';
 import { addGuestAttempt, listGuestAttempts, type GuestAttempt } from './attempts';
 import { getGuestCourse, resolveCourseLocale, type GuestLesson } from './course';
 import { gradeQuiz, PASS_SCORE } from './grading';
+import { answerGuestReview, getGuestReviewQueue } from './review-procedures';
 
 /**
  * Browser-side answers for the procedures a guest can reach.
@@ -146,6 +147,9 @@ const PROCEDURES: Readonly<Record<string, ((input: never) => unknown) | undefine
   'progress.getUserProgress': getUserProgress,
   'progress.getStatistics': getStatistics,
   'learningStyle.submitVarkResult': submitVarkResult,
+  'review.getQueue': () => getGuestReviewQueue(course()),
+  'review.answer': (input: RouterInputs['review']['answer']) =>
+    answerGuestReview(findLesson(input.moduleId), input),
 };
 
 export function callGuestProcedure(path: string, input: unknown): unknown {

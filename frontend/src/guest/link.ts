@@ -29,8 +29,9 @@ export function isAnsweredLocally(operation: Pick<Operation, 'path'>, isGuest: b
 export const guestLink: TRPCLink<AppRouter> = () => ({ op }) =>
   observable((observer) => {
     import('./procedures')
-      .then(({ callGuestProcedure }) => {
-        observer.next({ result: { type: 'data', data: callGuestProcedure(op.path, op.input) } });
+      .then(({ callGuestProcedure }) => callGuestProcedure(op.path, op.input))
+      .then((data) => {
+        observer.next({ result: { type: 'data', data } });
         observer.complete();
       })
       .catch((cause) => observer.error(TRPCClientError.from(cause)));

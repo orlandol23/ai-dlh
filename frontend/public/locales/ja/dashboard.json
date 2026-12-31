@@ -9,7 +9,7 @@
     "title": "受験記録",
     "description": "採点済みクイズを新しい順に表示します。70%以上の合格結果はSepoliaテストネットへの記録キューに入ります。"
   },
-  "vark": { "eyebrow": "学習プロフィール" },
+  "vark": { "eyebrow": "表示形式" },
   "stats": {
     "modules": { "eyebrow": "モジュール", "label": "AIで生成" },
     "quizzes": { "eyebrow": "クイズ", "label": "受験数", "sub": "{{passed}}件合格（{{rate}}%）" },

@@ -64,7 +64,7 @@ const CHAIN_IN_PROGRESS = ['pending', 'processing', 'failed'];
 export const ModulePage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { t } = useTranslation(['module', 'quiz', 'common', 'dashboard', 'guest']);
+  const { t } = useTranslation(['module', 'quiz', 'common', 'dashboard', 'guest', 'review']);
   const formatDate = useFormatDate();
   const moduleId = parseInt(id || '0');
   const { user, isGuest } = useAuth();
@@ -116,6 +116,7 @@ export const ModulePage = () => {
       // reflect the new state immediately. Without this, the global
       // staleTime in App.tsx would otherwise show stale data for up to 30s.
       void utils.progress.invalidate();
+      void utils.review.getQueue.invalidate();
     },
     onError: (error) => {
       setIsSubmitting(false);
@@ -133,6 +134,11 @@ export const ModulePage = () => {
       toast.error(t('quiz:results.retryError'), { description: error.message });
     },
   });
+
+  const isFirstPass = quizResult?.passed && !quizResult.alreadyRecorded;
+  const reviewNote = isFirstPass
+    ? t(isGuest ? 'review:afterPassGuest' : 'review:afterPass')
+    : undefined;
 
   if (isLoading) {
     return (
@@ -408,6 +414,7 @@ export const ModulePage = () => {
             registrationState={resultRegistration}
             transactionHash={confirmedTxHash}
             certToken={submittedRecord?.certToken ?? null}
+            reviewNote={reviewNote}
             registrationNote={
               isGuest ? (
                 <GuestResultNote />

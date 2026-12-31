@@ -11,7 +11,7 @@ export const RTL_LOCALES: SupportedLocale[] = ['ar'];
 // NOTE: 'vark' now ships all six locales. pt-BR and en are authored; es, fr,
 // ja and ar are machine-translated (structure/placeholder-parity verified)
 // and pending human review.
-export const NAMESPACES = ['common', 'home', 'dashboard', 'module', 'quiz', 'cert', 'auth', 'zod', 'vark', 'guest'] as const;
+export const NAMESPACES = ['common', 'home', 'dashboard', 'module', 'quiz', 'cert', 'auth', 'zod', 'vark', 'guest', 'review'] as const;
 
 i18n
   .use(HttpBackend)

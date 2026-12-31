@@ -9,7 +9,7 @@
     "title": "Tus intentos",
     "description": "Quizzes corregidos, del más reciente al más antiguo: cada aprobado con 70% o más se pone en cola para registrarse en la red de pruebas Sepolia."
   },
-  "vark": { "eyebrow": "Perfil de aprendizaje" },
+  "vark": { "eyebrow": "Presentación" },
   "stats": {
     "modules": { "eyebrow": "Módulos", "label": "Generados con IA" },
     "quizzes": { "eyebrow": "Quizzes", "label": "Realizados", "sub": "{{passed}} aprobados ({{rate}}%)" },

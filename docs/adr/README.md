@@ -20,6 +20,8 @@ Convention: one file per decision, `NNNN-slug.md`, status `Accepted | Superseded
 
 ## Index
 
+`Accepted` means decided, not built. 0001 to 0006 describe contracts that do not exist yet (master plan, Phases 1, 3 and 4); 0007 onwards are in the code.
+
 | ADR | Decision | Status |
 |---|---|---|
 | [0001](0001-eip3009-primary-path.md) | EIP-3009 `receiveWithAuthorization` as the primary billing path; always credit the signer (RB4) | Accepted |
@@ -32,3 +34,4 @@ Convention: one file per decision, `NNNN-slug.md`, status `Accepted | Superseded
 | [0008](0008-daily-spending-limits.md) | Daily limits for AI calls and gas, counted in Postgres before the paid call | Accepted |
 | [0009](0009-siwe-login-and-revocable-sessions.md) | EIP-4361 login on server-issued nonces, and sessions that logout revokes | Accepted |
 | [0010](0010-opaque-certificate-links.md) | Certificate links carry a random code; the public page shows no wallet | Accepted |
+| [0011](0011-spaced-review-instead-of-learning-styles.md) | Spaced review of passed quizzes is the central idea; VARK is only a presentation preference | Accepted |

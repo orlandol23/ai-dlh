@@ -34,6 +34,7 @@ _Updated: 2026-09-07_
 | Outside the plan: the whole stack with `docker compose up`; C6a brought forward (E2E: login → generate → quiz → certificate; `/plans` joins it when A6a exists) | 🔄 open | [#47](https://github.com/orlandol23/ai-dlh/pull/47) |
 | Outside the plan: queue, records that met on one nonce no longer wait for a human | 🔄 open | [#48](https://github.com/orlandol23/ai-dlh/pull/48) |
 | Outside the plan: metrics for the queue, the AI requests and the daily limits, with a Grafana dashboard; JSON logs in production | 🔄 open | [#49](https://github.com/orlandol23/ai-dlh/pull/49) |
+| Outside the plan: spaced review (FSRS-6) as the central idea, VARK as a presentation preference ([ADR-0011](./adr/0011-spaced-review-instead-of-learning-styles.md)) | 🔄 open | [#50](https://github.com/orlandol23/ai-dlh/pull/50) |
 | Rest of Phase 0b (0b.1, 0b.6, 0b.7, 0b.8): hardening before Phase 1 (see "Plan review, 2026-09-07") | ⬜ | none |
 | Phase 1: A1–A7 | ⬜ | none |
 | Phase 2: B1–B7 | ⬜ | none |
@@ -63,6 +64,7 @@ _Updated: 2026-09-07_
 | 2026-09-01 | **Gas gate tool chosen: a script of our own** ([#35](https://github.com/orlandol23/ai-dlh/pull/35)), closing the "name the chosen tool in the PR" item. Rejected: `gasReporterOutput.json` as an artifact (`hardhat-gas-reporter` 1.0.9 prints a table, does not fail the build, and the JSON format varies between versions) and `forge snapshot` (it would require Foundry in a Hardhat project, for this alone). The script measures named scenarios, has an explicit tolerance and fails with an actionable message. |
 | 2026-09-06 | **Five decisions from the September audit** (`docs/AUDIT-2026-09.md`), all to land as **Phase 0b** before A1: (1) **premium is a paid subscription for access to more expensive models**, which is Phase 1; until A2 ships, the option leaves the UI and the field stays server-side, so no logged-in user routes to the paid model for free; (2) **`auth.getNonce` server-side now**, SIWE stays in C3; (3) **`token_version`** column for a real logout; (4) the certificate URL carries an **opaque token**, not the transaction hash, because `cert.getByHash` linked hashes to real wallets; (5) **`moduleTopic` stays free text until the next redeploy**, which hashes it (ADR-0004); a README statement and a UI warning now. Also: the Step 0 sentence "wallet spoofing is not a hole today" was wrong (signature replay) and is corrected below. |
 | 2026-12-31 | **C3 (SIWE) brought forward into Phase 0b.** A server nonce alone does not stop a site that relays our own challenge to a victim; only the wallet can see which site is asking, and it checks that for EIP-4361 messages. See [ADR-0009](./adr/0009-siwe-login-and-revocable-sessions.md). |
+| 2026-12-31 | **Spaced review replaces learning styles as the central idea** ([ADR-0011](./adr/0011-spaced-review-instead-of-learning-styles.md)). It changes the premise of B4 (quiz by VARK style), which should be decided again before it is started. |
 
 ## Changelog for this revision (what changed vs. the previous version)
 

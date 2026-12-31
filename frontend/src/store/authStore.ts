@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, type PersistStorage, type StorageValue } from 'zustand/middleware';
 import superjson from 'superjson';
 import { createGuestUser } from '@/guest/guest-user';
-import { clearGuestAttempts } from '@/guest/attempts';
+import { clearGuestProgress } from '@/guest/progress';
 import { deviceStorage, tabStorage, type SafeStorage } from '@/lib/safe-storage';
 import type { RouterOutputs } from '@/lib/trpc';
 
@@ -122,7 +122,7 @@ export const useAuthStore = create<AuthState>()(
         // themeStore makes.
         set({ user, token, isAuthenticated: true, isGuest: false });
         deviceStorage.set(AUTH_TOKEN_KEY, token);
-        clearGuestAttempts();
+        clearGuestProgress();
       },
 
       startGuestSession: () => {
@@ -133,7 +133,7 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
         const { isGuest } = get();
         set(SIGNED_OUT);
-        if (isGuest) clearGuestAttempts();
+        if (isGuest) clearGuestProgress();
         else deviceStorage.remove(AUTH_TOKEN_KEY);
       },
     }),

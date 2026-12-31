@@ -27,7 +27,7 @@ import { cn, formatAddress } from '@/lib/utils';
  *
  * Workbench rules applied here:
  * - flat bar: surface + hairline border, no resting shadow;
- * - no sidebar — the product has two destinations;
+ * - no sidebar — the product has three destinations;
  * - wordmark + nav (aria-current via NavLink) + identity/tier + utilities;
  * - < md: wordmark + 44px menu button opening a Radix dialog bottom sheet
  *   that carries the same destinations, identity and controls;
@@ -38,7 +38,7 @@ import { cn, formatAddress } from '@/lib/utils';
  *   [data-focus-mode] and globals.css hides .app-shell-bar under html:has().
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const { t } = useTranslation(['common', 'auth', 'guest']);
+  const { t } = useTranslation(['common', 'auth', 'guest', 'review']);
   const { user, isGuest } = useAuthStore();
   const { client } = trpc.useUtils();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -52,6 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const navItems = [
     { to: '/dashboard', label: t('common:shell.navDashboard') },
+    { to: '/review', label: t('review:nav') },
     { to: '/vark', label: t('common:shell.navProfile') },
   ];
 

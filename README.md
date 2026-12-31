@@ -11,7 +11,7 @@ A full-stack Web3 learning platform: generative AI builds a study module on dema
 ![React](https://img.shields.io/badge/React-18-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6)
 ![tRPC](https://img.shields.io/badge/tRPC-10-398CCB)
-![Tests](https://img.shields.io/badge/tests-376%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-404%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 > ### 🔗 The fastest way to inspect this project
@@ -159,6 +159,18 @@ splitLink({
 
 The reasoning, and why it is not a temporary row in Postgres, is in [ADR-0007](docs/adr/0007-guest-mode-in-the-browser.md).
 
+## Spaced review: the questions come back
+
+Passing a quiz proves that something was understood today. So each question of a passed module returns just before it would be forgotten: after 3 days if it was remembered, then 14, then 57, and sooner after a miss.
+
+![A review question answered wrong: the right answer, the explanation and the date it comes back](docs/screenshots/review-question.png)
+
+- **FSRS-6 picks the day**, through [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs). It is the open algorithm Anki offers.
+- **One query builds the queue.** It expands the stored quizzes, joins the few questions already reviewed and works out the first date of the others. Passing a quiz writes nothing extra, and old modules are included without a backfill.
+- **It replaced learning styles as the central idea.** The app used to claim that matching a lesson to a VARK style improves learning, and [research does not support that](https://pubmed.ncbi.nlm.nih.gov/26162104/). Recalling answers and spacing them out [has better evidence](https://pmc.ncbi.nlm.nih.gov/articles/PMC10950551/), although effects vary between studies. The questionnaire stays, as a preference for how lessons are written.
+
+Guest mode has it too: pass a [sample lesson](https://ai-dlh.vercel.app/demo) and open Review. The reasoning is in [ADR-0011](docs/adr/0011-spaced-review-instead-of-learning-styles.md).
+
 ## AI layer: multi-provider with failover
 
 Content generation is not tied to a single vendor. A router picks the provider and falls back **across vendors** when one fails:
@@ -169,7 +181,7 @@ Content generation is not tied to a single vendor. A router picks the provider a
 | Anthropic Claude | Sonnet | premium tier |
 | Alibaba Qwen | DashScope | region-specific routing |
 
-The response shape is validated with Zod regardless of provider, and the module records which provider actually served it. Prompts are assembled by a shared builder that injects the learner's VARK profile (visual, auditory, reading, kinesthetic), so the same topic is explained differently depending on the learner.
+The response shape is validated with Zod regardless of provider, and the module records which provider actually served it. Prompts are assembled by a shared builder that applies the learner's presentation preference (visuals, dialogue, text or hands-on examples).
 
 ### Spending limits: the bill has a ceiling
 
@@ -186,7 +198,7 @@ The reasoning is in [ADR-0008](docs/adr/0008-daily-spending-limits.md).
 The answer key of a generated module never reaches the browser:
 
 1. **Sanitized output.** Every module egress point strips `correctAnswer` and `explanation`; the public type is literally `Pick<QuizQuestion, 'question' | 'options'>`.
-2. **Per-question reveal.** After grading, the correct answer comes back **only for the questions the user already got right**, even on a passing attempt. Passing does not unlock the full key.
+2. **Per-question reveal.** After grading, the correct answer comes back **only for the questions the user already got right**, even on a passing attempt. The full key appears only later, in the [spaced review](#spaced-review-the-questions-come-back) of a module already passed, when there is no certificate left to win with it.
 3. **One payout per module.** The partial unique index described above makes a second on-chain write for the same (user, module) impossible at the database level.
 
 ---
@@ -264,22 +276,22 @@ To look at the interface only, run `npm run dev:frontend` and open `/demo`: gues
 
 ## Tests
 
-376 tests pass across the three workspaces. Run each one directly:
+404 tests pass across the three workspaces. Run each one directly:
 
 ```bash
-cd server    && npx vitest run     # 233 tests, 21 files
-cd frontend  && npx vitest run     # 120 tests, 15 files
+cd server    && npx vitest run     # 237 tests, 22 files
+cd frontend  && npx vitest run     # 144 tests, 17 files
 cd contracts && npx hardhat test   #  23 tests
 ```
 
 Use those three commands rather than the root `npm test`, which only covers contracts and backend and starts Vitest in watch mode.
 
-The end-to-end tests drive a browser against the Docker stack, on every pull request. A new user signs in with a real signature, generates a module, passes the quiz, waits for the queue to record it on the chain and opens the public certificate; another test passes the same quiz five times at once and checks that a single record is paid for; a third passes five quizzes at once and checks that all are recorded; the last one reaches the daily AI limit.
+The end-to-end tests drive a browser against the Docker stack, on every pull request. A new user signs in with a real signature, generates a module, passes the quiz, waits for the queue to record it on the chain and opens the public certificate; another test passes the same quiz five times at once and checks that a single record is paid for; a third passes five quizzes at once and checks that all are recorded; a fourth checks who may review a question and when it comes back; the last one reaches the daily AI limit.
 
 ```bash
 npx playwright install chromium
-DAILY_LIMIT_AI_CALLS=8 docker compose up --build --wait
-DAILY_LIMIT_AI_CALLS=8 npm run test:e2e
+DAILY_LIMIT_AI_CALLS=9 docker compose up --build --wait
+DAILY_LIMIT_AI_CALLS=9 npm run test:e2e
 ```
 
 Coverage percentages are not published because they are not measured in CI.
@@ -300,7 +312,7 @@ Measured by building the commit before the change and the current HEAD with the 
 
 ## Project status
 
-**Working:** guest mode without a wallet, wallet-signature auth, AI module generation with cross-vendor failover, server-side quiz grading, the asynchronous on-chain write queue with retry and idempotency, VARK learning-style adaptation, public certificate page, progress dashboard, internationalization scaffolding for 6 locales, Sentry instrumentation (activates when a DSN is set), queue and spending metrics for Prometheus (activate when a token is set).
+**Working:** guest mode without a wallet, wallet-signature auth, AI module generation with cross-vendor failover, server-side quiz grading, the asynchronous on-chain write queue with retry and idempotency, spaced review of passed quizzes, lessons written in the presentation the learner prefers, public certificate page, progress dashboard, internationalization scaffolding for 6 locales, Sentry instrumentation (activates when a DSN is set), queue and spending metrics for Prometheus (activate when a token is set).
 
 **Not built yet:** user profiles, rankings and badges, PWA support.
 

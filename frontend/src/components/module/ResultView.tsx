@@ -52,6 +52,8 @@ export interface ResultViewProps {
   certToken: string | null;
   /** Extra context under the registration state. */
   registrationNote?: ReactNode;
+  /** When the questions come back for review; only after the first pass. */
+  reviewNote?: string;
   /** True when the record needs attention (retry action rendered). */
   canRetry: boolean;
   /** Existing disabled condition: retry in flight or no record id yet. */
@@ -83,6 +85,7 @@ export function ResultView({
   transactionHash,
   certToken,
   registrationNote,
+  reviewNote,
   canRetry,
   retryDisabled,
   onRetry,
@@ -135,6 +138,7 @@ export function ResultView({
             <p className={`mt-1 text-sm ${passed ? 'text-success-fg/80' : 'text-error-fg/80'}`}>
               {passed ? t('quiz:results.passedDescription') : t('quiz:results.failedDescription')}
             </p>
+            {reviewNote && <p className="mt-1 text-sm text-success-fg/80">{reviewNote}</p>}
           </div>
 
           {/* Registration — a separate asynchronous state. Nothing here

@@ -32,6 +32,7 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ 
 const ModulePage = lazy(() => import('./pages/ModulePage').then((m) => ({ default: m.ModulePage })));
 const CertPage = lazy(() => import('./pages/CertPage').then((m) => ({ default: m.CertPage })));
 const GuestEntryPage = lazy(() => import('./pages/GuestEntryPage').then((m) => ({ default: m.GuestEntryPage })));
+const ReviewPage = lazy(() => import('./pages/ReviewPage').then((m) => ({ default: m.ReviewPage })));
 const VarkPage = lazy(() => import('./pages/VarkPage').then((m) => ({ default: m.VarkPage })));
 
 /**
@@ -116,6 +117,16 @@ function App() {
                         <ProtectedRoute>
                           <AppShell>
                             <ModulePage />
+                          </AppShell>
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/review"
+                      element={
+                        <ProtectedRoute>
+                          <AppShell>
+                            <ReviewPage />
                           </AppShell>
                         </ProtectedRoute>
                       }

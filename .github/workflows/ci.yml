@@ -3,8 +3,9 @@ name: CI/CD Pipeline
 on:
   push:
     branches: [main, develop]
+  # No branch filter: a stacked pull request targets another branch, and has to
+  # be tested before it is reviewed.
   pull_request:
-    branches: [main, develop]
 
 # Least privilege by default. A job that needs to write (posting a PR comment,
 # for example) declares its own `permissions:`, which replaces this one for
